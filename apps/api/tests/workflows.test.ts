@@ -24,7 +24,7 @@ describe("http basics", () => {
   });
 
   it("answers preflight requests from allowed origins only", async () => {
-    // Regression: the Python API had no CORS, so the browser could not start a run.
+    // Regression: without CORS, the browser could not start a run.
     const preflight = async (origin: string) => {
       const response = await fetch(`${api.url}/workflows`, {
         method: "OPTIONS",
@@ -42,7 +42,7 @@ describe("http basics", () => {
     ["a missing field", "POST", "/workflows", { name: "x" }, 422],
     ["a malformed id", "GET", "/runs/42", undefined, 422],
   ])("describes %s in `detail`", async (_label, method, path, body, status) => {
-    // Every error has the same shape the Python API used.
+    // Clients can rely on one shape for every error.
     const response = await api.request(method, path, body);
     expect(response.status).toBe(status);
     expect(response.body).toEqual({ detail: expect.any(String) as string });

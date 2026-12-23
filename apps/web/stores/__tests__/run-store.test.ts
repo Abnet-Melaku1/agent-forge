@@ -1,144 +1,243 @@
+import type { NodeExecutionResponse, RunDetailResponse, RunStreamMessage } from "@agentforge/schemas";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRunStore } from "@/stores/run-store";
 
-describe("run store emitter", () => {
-  let wsInstance: any = null;
-  let mockFetch: any;
+const RUN_ID = "0b0f8e5e-6d53-4c7e-9a43-6f1c3a1f0001";
+const usage = { tokens_in: 0, tokens_out: 0, cost_cents: 0, latency_ms: 0 };
 
-  beforeEach(() => {
-    useRunStore.getState().reset();
+const snapshot = (
+  status: RunDetailResponse["status"],
+  nodes: (Partial<NodeExecutionResponse> & { node_id: string })[] = [],
+  totals: Partial<RunDetailResponse> = {},
+): RunStreamMessage => ({
+  kind: "run_snapshot",
+  run: {
+    id: RUN_ID,
+    status,
+    ...usage,
+    created_at: "2026-01-01T00:00:00.000Z",
+    started_at: null,
+    finished_at: null,
+    nodes: nodes.map((node) => ({
+      status: "succeeded",
+      output: null,
+      error: null,
+      attempt: 1,
+      ...usage,
+      ...node,
+    })),
+    ...totals,
+  },
+});
+const finished = (
+  node_id: string,
+  values: Partial<Extract<RunStreamMessage, { kind: "node_finished" }>> = {},
+): RunStreamMessage => ({
+  kind: "node_finished",
+  node_id,
+  status: "succeeded",
+  output: "ok",
+  error: null,
+  attempt: 1,
+  ...usage,
+  ...values,
+});
+const started = (node_id: string, attempt = 1): RunStreamMessage => ({
+  kind: "node_started",
+  node_id,
+  attempt,
+});
 
-    // Mock WebSocket
-    wsInstance = null;
-    vi.stubGlobal("WebSocket", class MockWebSocket {
-      onmessage: any;
-      onerror: any;
-      onclose: any;
-      url: string;
-      constructor(url: string) {
-        this.url = url;
-        wsInstance = this;
-      }
-      close() {
-        if (this.onclose) this.onclose();
-      }
-    });
+class FakeSocket {
+  static all: FakeSocket[] = [];
+  onmessage?: (event: { data: string }) => void;
+  onclose?: (event: { code: number }) => void;
+  closed = false;
+  constructor(readonly url: string) {
+    FakeSocket.all.push(this);
+  }
+  close(): void {
+    this.closed = true;
+  }
+  send(...messages: RunStreamMessage[]): void {
+    for (const message of messages) this.onmessage?.({ data: JSON.stringify(message) });
+  }
+}
 
-    // Mock fetch
-    mockFetch = vi.fn().mockImplementation((url: string) => {
-      if (url.endsWith("/workflows")) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ id: "mock-workflow-id" }),
-        });
-      }
-      if (url.includes("/versions") && url.endsWith("/runs")) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ id: "mock-run-id" }),
-        });
-      }
-      if (url.includes("/workflows/") && url.endsWith("/versions")) {
-        return Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ version_id: "mock-version-id" }),
-        });
-      }
-      return Promise.reject(new Error("Unknown URL"));
-    });
-    vi.stubGlobal("fetch", mockFetch);
-  });
+const requests: { url: string; body: unknown }[] = [];
+let failure: { path: string; status: number; body: object } | undefined;
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it("streams the run to a succeeded terminal state", async () => {
-    const promise = useRunStore.getState().startRun();
-
-    // Wait for the fetch calls to complete and WebSocket to instantiate
-    await vi.waitFor(() => expect(wsInstance).not.toBeNull());
-
-    // Send mock messages over WebSocket
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "run_started" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_started", nodeId: "USER_QUERY" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_finished", nodeId: "USER_QUERY", status: "succeeded", output: "test-query" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_started", nodeId: "PLANNER_LM" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_finished", nodeId: "PLANNER_LM", status: "succeeded", output: "test-plan" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_started", nodeId: "SEARCH_API" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_finished", nodeId: "SEARCH_API", status: "succeeded", output: "test-search" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_started", nodeId: "CRITIC_LM" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_finished", nodeId: "CRITIC_LM", status: "succeeded", output: "test-critic" }),
-    });
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "run_finished", status: "succeeded" }),
-    });
-
-    await promise;
-
-    const s = useRunStore.getState();
-    expect(s.phase).toBe("succeeded");
-    expect(s.totals.tokens).toBe(4129); // 48 + 512 + 2401 + 1168
-    expect(s.totals.costCents).toBe(12); // 0 + 1 + 8 + 3
-    expect(Object.keys(s.nodeStatus).sort()).toEqual([
-      "CRITIC_LM",
-      "PLANNER_LM",
-      "SEARCH_API",
-      "USER_QUERY",
-    ]);
-    for (const status of Object.values(s.nodeStatus)) {
-      expect(status).toBe("succeeded");
+beforeEach(() => {
+  vi.useFakeTimers();
+  requests.length = 0;
+  failure = undefined;
+  FakeSocket.all = [];
+  vi.stubGlobal("WebSocket", FakeSocket);
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+    requests.push({ url, body: init.body ? JSON.parse(init.body as string) : undefined });
+    if (failure && url.endsWith(failure.path)) {
+      return Promise.resolve(Response.json(failure.body, { status: failure.status }));
     }
+    const id = RUN_ID;
+    if (url.endsWith("/versions")) return Promise.resolve(Response.json({ version_id: id, order: [] }));
+    return Promise.resolve(Response.json({ id, status: "queued" }));
+  });
+  useRunStore.getState().reset();
+});
+afterEach(() => {
+  useRunStore.getState().reset();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const graph = { nodes: [], edges: [] };
+const state = () => useRunStore.getState();
+const logText = (): string[] => state().log.map((line) => `${line.node}: ${line.text}`);
+
+async function start(): Promise<FakeSocket> {
+  await state().startRun("demo", graph);
+  const socket = FakeSocket.all.at(-1);
+  if (!socket) throw new Error("no socket was opened");
+  return socket;
+}
+
+describe("run store", () => {
+  it("publishes the given graph and follows the run", async () => {
+    // What is on the canvas is what runs.
+    const socket = await start();
+    expect(requests[0]).toEqual({
+      url: "http://localhost:8000/workflows",
+      body: { name: "demo", draft: graph },
+    });
+    expect(socket.url).toBe(`ws://localhost:8000/runs/${RUN_ID}/events`);
+    socket.send(snapshot("queued"), { kind: "run_started" }, started("A"));
+    expect(state()).toMatchObject({ phase: "running", nodeStatus: { A: "running" } });
   });
 
-  it("marks a node running before it finishes", async () => {
-    useRunStore.getState().startRun();
-
-    await vi.waitFor(() => expect(wsInstance).not.toBeNull());
-
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_started", nodeId: "USER_QUERY" }),
+  it("shows the real usage of a run", async () => {
+    // Regression: totals were made up from a fixed table.
+    const socket = await start();
+    socket.send(
+      snapshot("running"),
+      started("A"),
+      finished("A", { tokens_in: 10, tokens_out: 5, cost_cents: 0.25 }),
+    );
+    expect(state().totals).toMatchObject({ tokens: 15, costCents: 0.25 });
+    const end = { tokens_in: 12, tokens_out: 6, cost_cents: 0.3, latency_ms: 900 };
+    socket.send(snapshot("succeeded", [{ node_id: "A" }], end), {
+      kind: "run_finished",
+      status: "succeeded",
     });
-
-    expect(useRunStore.getState().nodeStatus["USER_QUERY"]).toBe("running");
-    expect(useRunStore.getState().phase).toBe("running");
+    expect(state().phase).toBe("succeeded");
+    expect(state().totals).toEqual({ tokens: 18, costCents: 0.3, latencyMs: 900 });
+    expect(socket.closed).toBe(true);
   });
 
-  it("reset cancels WebSocket and clears state", async () => {
-    useRunStore.getState().startRun();
+  it("takes over nodes that finished before the stream opened", async () => {
+    // Fast nodes are done before the browser connects.
+    const socket = await start();
+    socket.send(
+      snapshot("running", [
+        { node_id: "A", output: "hi", latency_ms: 5 },
+        { node_id: "B", status: "running" },
+      ]),
+    );
+    expect(state().nodeStatus).toEqual({ A: "succeeded", B: "running" });
+    expect(Object.keys(state().timeline)).toEqual(["A", "B"]);
+    expect(logText()).toContain('A: Succeeded: "hi"');
+  });
 
-    await vi.waitFor(() => expect(wsInstance).not.toBeNull());
+  it("logs each result once although snapshots repeat it", async () => {
+    // The final snapshot contains every node again.
+    const socket = await start();
+    socket.send(snapshot("running"), started("A"), finished("A"));
+    socket.send(snapshot("succeeded", [{ node_id: "A", output: "ok" }]));
+    expect(logText().filter((line) => line.startsWith("A: Succeeded"))).toHaveLength(1);
+  });
 
-    wsInstance.onmessage({
-      data: JSON.stringify({ kind: "node_started", nodeId: "USER_QUERY" }),
+  it("joins streamed tokens into one line per node", async () => {
+    // Parallel agents stream at the same time and must not mix.
+    const socket = await start();
+    const token = (node_id: string, text: string): RunStreamMessage => ({
+      kind: "node_token",
+      node_id,
+      text,
     });
+    socket.send(snapshot("running"), started("A"), started("B"));
+    socket.send(token("A", "He"), token("B", "Yo"), token("A", "llo"));
+    expect(logText().slice(-2)).toEqual(["A: Hello", "B: Yo"]);
+  });
 
-    const closeSpy = vi.spyOn(wsInstance, "close");
+  it("starts a new line when a node is retried", async () => {
+    // The output of a failed attempt stays apart from the next one.
+    const socket = await start();
+    socket.send(snapshot("running"), started("A"));
+    socket.send({ kind: "node_token", node_id: "A", text: "x" });
+    socket.send(finished("A", { status: "failed", error: "overloaded" }), started("A", 2));
+    socket.send({ kind: "node_token", node_id: "A", text: "y" });
+    expect(logText().slice(-4)).toEqual([
+      "A: x",
+      "A: Failed: overloaded",
+      "A: Started (attempt 2)",
+      "A: y",
+    ]);
+    expect(state().nodeStatus.A).toBe("running");
+  });
 
-    useRunStore.getState().reset();
+  it("asks the backend to cancel and waits for the outcome", async () => {
+    // The run is over only when the backend says so.
+    const socket = await start();
+    socket.send(snapshot("running"), started("A"));
+    await state().cancelRun();
+    expect(requests.at(-1)?.url).toBe(`http://localhost:8000/runs/${RUN_ID}/cancel`);
+    expect(state().phase).toBe("cancelling");
+    socket.send(finished("A", { status: "cancelled" }), {
+      kind: "run_finished",
+      status: "cancelled",
+    });
+    expect(state()).toMatchObject({ phase: "cancelled", nodeStatus: { A: "cancelled" } });
+  });
 
-    expect(closeSpy).toHaveBeenCalled();
+  it("explains why a graph was refused", async () => {
+    // The reason comes from the backend's validation.
+    failure = { path: "/versions", status: 422, body: { detail: 'node "A": bad config' } };
+    await state().startRun("demo", graph);
+    expect(state().phase).toBe("failed");
+    expect(logText().at(-1)).toBe('SYSTEM: node "A": bad config');
+    expect(FakeSocket.all).toHaveLength(0);
+  });
 
-    const s = useRunStore.getState();
-    expect(s.phase).toBe("idle");
-    expect(s.log).toHaveLength(0);
+  it("reconnects when the connection drops", async () => {
+    // The snapshot brings the view up to date, so nothing is missed.
+    const socket = await start();
+    socket.send(snapshot("running"), started("A"));
+    socket.onclose?.({ code: 1006 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(FakeSocket.all).toHaveLength(2);
+    FakeSocket.all[1]?.send(snapshot("succeeded", [{ node_id: "A", output: "ok" }]));
+    expect(state()).toMatchObject({ phase: "succeeded", nodeStatus: { A: "succeeded" } });
+  });
+
+  it("gives up after several failed connections", async () => {
+    // The run may still be going, so it is not reported as failed.
+    await start();
+    for (let i = 0; i < 6; i += 1) {
+      FakeSocket.all.at(-1)?.onclose?.({ code: 1006 });
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(FakeSocket.all).toHaveLength(6);
+    expect(state().phase).toBe("disconnected");
+  });
+
+  it("ignores a run that was replaced by another", async () => {
+    // A late message must not overwrite the new run.
+    const first = await start();
+    const second = await start();
+    first.send(snapshot("failed"));
+    expect(state().phase).toBe("running");
+    expect(first.closed).toBe(true);
+    second.send(snapshot("succeeded"));
+    expect(state().phase).toBe("succeeded");
   });
 });

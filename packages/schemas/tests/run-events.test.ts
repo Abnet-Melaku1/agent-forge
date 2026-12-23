@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { nodeEventSchema, runEventSchema } from "../src/index.ts";
 
 describe("runEventSchema", () => {
-  it("parses the payload the Python worker publishes", () => {
+  it("parses a finished node", () => {
     // The wire format stays snake_case, so existing publishers and new readers agree.
     const payload =
       '{"kind":"node_finished","node_id":"a","status":"succeeded","output":42,"error":null,' +

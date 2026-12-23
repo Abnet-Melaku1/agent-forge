@@ -13,7 +13,9 @@
     },
     "incremental": true,
     "noEmit": true,
-    "allowJs": true
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "allowJs": true,
+    "allowImportingTsExtensions": true
   },
   "include": [
     "next-env.d.ts",

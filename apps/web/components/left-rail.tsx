@@ -15,7 +15,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 
-import type { NodeRole } from "@agentforge/types";
+import type { NodeRole } from "@agentforge/schemas";
 
 interface RailItem {
   role: NodeRole;

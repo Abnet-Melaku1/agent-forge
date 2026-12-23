@@ -21,6 +21,11 @@ describe("formatCents", () => {
     expect(formatCents(12)).toBe("$0.12");
     expect(formatCents(0)).toBe("$0.00");
   });
+
+  it("shows costs below a cent", () => {
+    // a typical run costs less than a cent and must not look free
+    expect(formatCents(0.12)).toBe("$0.0012");
+  });
 });
 
 describe("formatNodeCount", () => {

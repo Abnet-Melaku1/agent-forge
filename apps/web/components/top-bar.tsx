@@ -2,7 +2,7 @@
 
 import { Button } from "@agentforge/ui/button";
 import { cn } from "@agentforge/ui/cn";
-import { Activity, History, Play } from "lucide-react";
+import { Activity, History, Play, Square } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -19,9 +19,14 @@ export function Wordmark(): React.ReactElement {
 export function TopBar({
   center,
   onRun,
+  onCancel,
+  runState = "ready",
 }: {
   center?: ReactNode;
   onRun?: () => void;
+  onCancel?: () => void;
+  /** `busy` is a run that cannot be cancelled at the moment. */
+  runState?: "ready" | "running" | "busy";
 }): React.ReactElement {
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-topbar pl-3 pr-3 sm:gap-6 sm:pl-5 sm:pr-4">
@@ -40,10 +45,17 @@ export function TopBar({
         <Button variant="outline" size="sm" className="hidden sm:inline-flex">
           Deploy
         </Button>
-        <Button variant="primary" size="sm" onClick={onRun}>
-          <Play className="h-3 w-3" fill="currentColor" />
-          Run
-        </Button>
+        {runState === "ready" ? (
+          <Button variant="primary" size="sm" onClick={onRun}>
+            <Play className="h-3 w-3" fill="currentColor" />
+            Run
+          </Button>
+        ) : (
+          <Button variant="outline" size="sm" onClick={onCancel} disabled={runState === "busy"}>
+            <Square className="h-3 w-3" fill="currentColor" />
+            Cancel
+          </Button>
+        )}
       </div>
     </header>
   );

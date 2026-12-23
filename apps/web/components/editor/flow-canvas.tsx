@@ -15,19 +15,20 @@ import "@xyflow/react/dist/style.css";
 import { useCallback, useMemo } from "react";
 
 import { NodeCard } from "@/components/editor/node-card";
-import { flowEdges, flowNodes, type AfNodeData } from "@/lib/mock/graph";
+import { edges as workflowEdges, initialNodes as workflowNodes } from "@/lib/workflow";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useUiStore } from "@/stores/ui-store";
 
-const initialNodes: Node<AfNodeData>[] = flowNodes.map((n) => ({
+// Cards read their content from the canvas store, by id.
+const initialNodes: Node[] = workflowNodes.map((n) => ({
   id: n.id,
   type: "afNode",
   position: n.position,
-  data: n.data,
+  data: {},
   selected: n.id === "PLANNER_LM",
 }));
 
-const initialEdges: Edge[] = flowEdges.map((e) => ({
+const initialEdges: Edge[] = workflowEdges.map((e) => ({
   id: e.id,
   source: e.source,
   target: e.target,

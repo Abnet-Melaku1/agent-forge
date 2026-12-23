@@ -1,4 +1,4 @@
-import type { NodeRole } from "@agentforge/types";
+import type { NodeRole } from "@agentforge/schemas";
 
 /**
  * Per-role presentation. Full literal class strings (not interpolated) so Tailwind's

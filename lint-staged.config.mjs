@@ -1,5 +1,5 @@
 /**
- * Cheap pre-commit gate for the TS side. Lint and `tsc` are project-scoped, so each runs
+ * Pre-commit gate. Lint and `tsc` are project-scoped, so each runs
  * once per package rather than per file — the functions ignore the staged filename list
  * lint-staged would otherwise append.
  */
@@ -16,5 +16,5 @@ export default {
   "packages/queue/**/*.{ts,mjs,json}": gate("@agentforge/queue", ["typecheck", "lint"]),
   "apps/api/**/*.{ts,mjs,json}": gate("api"),
   "apps/worker/**/*.{ts,mjs,json}": gate("worker"),
-  "packages/{config,types,ui}/**/*.{ts,tsx}": () => "pnpm --filter web typecheck",
+  "packages/{config,ui}/**/*.{ts,tsx}": () => "pnpm --filter web typecheck",
 };

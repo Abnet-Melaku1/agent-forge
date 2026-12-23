@@ -1,5 +1,4 @@
 services:
-  # Database of the TypeScript backend.
   db:
     image: postgres:16
     environment:
@@ -10,23 +9,6 @@ services:
       - "55433:5432"
     volumes:
       - dbdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U agentforge"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-
-  # Database of the legacy Python backend; removed together with it.
-  postgres:
-    image: postgres:16
-    environment:
-      POSTGRES_USER: agentforge
-      POSTGRES_PASSWORD: agentforge
-      POSTGRES_DB: agentforge
-    ports:
-      - "55432:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U agentforge"]
       interval: 5s
@@ -45,4 +27,3 @@ services:
 
 volumes:
   dbdata:
-  pgdata:

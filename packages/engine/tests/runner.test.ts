@@ -59,7 +59,7 @@ describe("streamRun", () => {
   });
 
   it("does not hold a branch back for an unrelated slow node", async () => {
-    // Regression: Python ran in waves, so "b" waited for "slow" to finish.
+    // Regression: nodes ran in waves, so "b" waited for "slow" to finish.
     const abort = new AbortController();
     const seen: string[] = [];
     const slow = graph([{ id: "slow", type: "hang" }, "a", "b"], ["a>b"]);

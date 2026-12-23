@@ -6,23 +6,10 @@ CLAUDE.md
 .vscode/
 .idea/
 
-# --- Python ---
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.uv/
-.mypy_cache/
-.ruff_cache/
-.pytest_cache/
-.coverage
-htmlcov/
-dist/
-build/
-*.egg-info/
-
 # --- Node / TypeScript ---
 node_modules/
+dist/
+build/
 .next/
 out/
 .turbo/
@@ -40,3 +27,7 @@ Thumbs.db
 
 # --- Logs ---
 *.log
+
+# --- Browser tests ---
+test-results/
+playwright-report/

@@ -46,7 +46,7 @@ describe("RunScheduler", () => {
   });
 
   it("runs a node where router branches rejoin", () => {
-    // Regression: Python skipped the join because one of its branches was disabled.
+    // Regression: the join was skipped because one of its branches was disabled.
     const run = scheduler(["r", "a", "b", "join"], ["r>a", "r>b", "a>join", "b>join"]);
     expect(run.complete("r", { status: "succeeded", selectedTarget: "a" })).toEqual({
       ready: ["a"],
