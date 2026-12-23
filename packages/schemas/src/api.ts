@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { runEventSchema } from "./events.ts";
 import { graphSchema } from "./graph.ts";
 import { nodeStatusSchema, runStatusSchema } from "./run.ts";
 
@@ -24,15 +25,47 @@ export type PublishResponse = z.infer<typeof publishResponseSchema>;
 export const runResponseSchema = z.object({ id: z.uuid(), status: runStatusSchema });
 export type RunResponse = z.infer<typeof runResponseSchema>;
 
+const usage = {
+  tokens_in: z.int(),
+  tokens_out: z.int(),
+  cost_cents: z.number(),
+  latency_ms: z.int(),
+};
+
+/** A node's latest attempt. */
 export const nodeExecutionResponseSchema = z.object({
   node_id: z.string(),
   status: nodeStatusSchema,
   output: z.json(),
   error: z.string().nullable(),
+  attempt: z.int(),
+  ...usage,
 });
 export type NodeExecutionResponse = z.infer<typeof nodeExecutionResponseSchema>;
 
 export const runDetailResponseSchema = runResponseSchema.extend({
+  /** Tokens and cost cover all attempts so far; latency is set when the run finishes. */
+  ...usage,
+  created_at: z.iso.datetime(),
+  started_at: z.iso.datetime().nullable(),
+  finished_at: z.iso.datetime().nullable(),
   nodes: z.array(nodeExecutionResponseSchema),
 });
 export type RunDetailResponse = z.infer<typeof runDetailResponseSchema>;
+
+/**
+ * What the run socket sends. A snapshot replaces everything the client knows about the run;
+ * the events after it never repeat what it contains.
+ */
+export const runStreamMessageSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("run_snapshot"), run: runDetailResponseSchema }),
+  ...runEventSchema.options,
+]);
+export type RunStreamMessage = z.infer<typeof runStreamMessageSchema>;
+
+export const errorResponseSchema = z.object({
+  detail: z.string(),
+  /** Present when specific nodes are at fault. */
+  issues: z.array(z.object({ node_id: z.string(), message: z.string() })).optional(),
+});
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;

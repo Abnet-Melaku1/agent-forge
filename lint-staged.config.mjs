@@ -3,8 +3,8 @@
  * once per package rather than per file — the functions ignore the staged filename list
  * lint-staged would otherwise append.
  */
-const gate = (name) => () =>
-  ["typecheck", "lint", "test"].map((script) => `pnpm --filter ${name} ${script}`);
+const gate = (name, scripts = ["typecheck", "lint", "test"]) => () =>
+  scripts.map((script) => `pnpm --filter ${name} ${script}`);
 
 export default {
   "apps/web/**/*.{ts,tsx}": gate("web"),
@@ -13,5 +13,7 @@ export default {
   "packages/db/**/*.{ts,mjs,json,sql}": gate("@agentforge/db"),
   "packages/providers/**/*.{ts,mjs,json}": gate("@agentforge/providers"),
   "packages/nodes/**/*.{ts,mjs,json}": gate("@agentforge/nodes"),
+  "packages/queue/**/*.{ts,mjs,json}": gate("@agentforge/queue", ["typecheck", "lint"]),
+  "apps/api/**/*.{ts,mjs,json}": gate("api"),
   "packages/{config,types,ui}/**/*.{ts,tsx}": () => "pnpm --filter web typecheck",
 };

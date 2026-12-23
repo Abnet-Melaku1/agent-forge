@@ -1,0 +1,128 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { constant, type Harness, ORIGIN, startApi, validGraph } from "./support.ts";
+
+let api: Harness;
+beforeAll(async () => {
+  api = await startApi();
+});
+afterAll(() => api.close());
+beforeEach(() => api.database.reset());
+
+const cyclic = {
+  nodes: [constant("a"), constant("b")],
+  edges: [
+    { source: "a", target: "b" },
+    { source: "b", target: "a" },
+  ],
+};
+
+describe("http basics", () => {
+  it("reports health", async () => {
+    // Load balancers poll this endpoint.
+    expect(await api.request("GET", "/health")).toEqual({ status: 200, body: { status: "ok" } });
+  });
+
+  it("answers preflight requests from allowed origins only", async () => {
+    // Regression: the Python API had no CORS, so the browser could not start a run.
+    const preflight = async (origin: string) => {
+      const response = await fetch(`${api.url}/workflows`, {
+        method: "OPTIONS",
+        headers: { origin, "access-control-request-method": "POST" },
+      });
+      return response.headers.get("access-control-allow-origin");
+    };
+    expect(await preflight(ORIGIN)).toBe(ORIGIN);
+    expect(await preflight("http://evil.example")).toBeNull();
+  });
+
+  it.each([
+    ["an unknown path", "GET", "/nope", undefined, 404],
+    ["malformed json", "POST", "/workflows", "{", 400],
+    ["a missing field", "POST", "/workflows", { name: "x" }, 422],
+    ["a malformed id", "GET", "/runs/42", undefined, 422],
+  ])("describes %s in `detail`", async (_label, method, path, body, status) => {
+    // Every error has the same shape the Python API used.
+    const response = await api.request(method, path, body);
+    expect(response.status).toBe(status);
+    expect(response.body).toEqual({ detail: expect.any(String) as string });
+  });
+
+  it("accepts a large graph", async () => {
+    // Long prompts push graphs well past the framework's 100 kB default.
+    const big = { ...constant("a"), config: { value: "x".repeat(500_000) } };
+    const body = { name: "big", draft: { nodes: [big], edges: [] } };
+    expect((await api.request("POST", "/workflows", body)).status).toBe(201);
+  });
+});
+
+describe("POST /workflows/validate", () => {
+  it("returns the execution order", async () => {
+    // A valid graph yields its topological order.
+    expect(await api.request("POST", "/workflows/validate", validGraph)).toEqual({
+      status: 200,
+      body: { order: ["a", "b"] },
+    });
+  });
+
+  it("rejects a cycle", async () => {
+    // Structural problems are the client's to fix.
+    const response = await api.request("POST", "/workflows/validate", cyclic);
+    expect(response).toEqual({
+      status: 422,
+      body: { detail: "graph contains a cycle; expected a DAG" },
+    });
+  });
+
+  it("lists every invalid node", async () => {
+    // The canvas can mark each broken node.
+    const broken = {
+      nodes: [
+        { ...constant("a"), config: {} },
+        { ...constant("b"), type: "x" },
+      ],
+      edges: [],
+    };
+    const { status, body } = await api.request("POST", "/workflows/validate", broken);
+    expect(status).toBe(422);
+    expect(body).toMatchObject({ issues: [{ node_id: "a" }, { node_id: "b" }] });
+  });
+});
+
+describe("publishing", () => {
+  const create = async (draft: unknown): Promise<string> => {
+    const { status, body } = await api.request("POST", "/workflows", { name: "demo", draft });
+    expect(status).toBe(201);
+    return (body as { id: string }).id;
+  };
+
+  it("freezes the draft into numbered versions", async () => {
+    // Each publish adds the next version.
+    const id = await create(validGraph);
+    for (const version of [1, 2]) {
+      const { status, body } = await api.request("POST", `/workflows/${id}/versions`);
+      expect(status).toBe(201);
+      expect(body).toMatchObject({ order: ["a", "b"] });
+      const { version_id } = body as { version_id: string };
+      const row = await api.database.db.query.workflowVersions.findFirst({
+        where: (table, { eq }) => eq(table.id, version_id),
+      });
+      expect(row?.version).toBe(version);
+    }
+  });
+
+  it("saves an invalid draft but refuses to publish it", async () => {
+    // Work in progress may be broken; published versions may not.
+    const id = await create(cyclic);
+    expect((await api.request("POST", `/workflows/${id}/versions`)).status).toBe(422);
+  });
+
+  it("returns 404 for an unknown workflow", async () => {
+    // Nothing to publish.
+    const path = `/workflows/${crypto.randomUUID()}/versions`;
+    expect(await api.request("POST", path)).toEqual({
+      status: 404,
+      body: { detail: "workflow or draft not found" },
+    });
+  });
+});

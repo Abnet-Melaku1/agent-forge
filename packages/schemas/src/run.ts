@@ -11,3 +11,6 @@ export type TerminalNodeStatus = z.infer<typeof terminalNodeStatusSchema>;
 
 export const nodeStatusSchema = z.enum(["running", ...terminalNodeStatusSchema.options]);
 export type NodeStatus = z.infer<typeof nodeStatusSchema>;
+
+export const isTerminalRunStatus = (status: RunStatus): status is TerminalRunStatus =>
+  terminalRunStatusSchema.safeParse(status).success;

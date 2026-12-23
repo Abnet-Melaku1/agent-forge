@@ -64,6 +64,8 @@ export const runs = pgTable("run", {
   createdAt,
   startedAt: timestamp("started_at", { withTimezone: true }),
   finishedAt: timestamp("finished_at", { withTimezone: true }),
+  /** Set when someone cancels a run that a worker has already picked up. */
+  cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
 });
 
 export const nodeExecutions = pgTable(
