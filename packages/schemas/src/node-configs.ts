@@ -3,13 +3,25 @@ import { z } from "zod";
 export const constantConfigSchema = z.strictObject({ value: z.json() });
 export type ConstantConfig = z.infer<typeof constantConfigSchema>;
 
-export const agentConfigSchema = z.strictObject({
-  provider: z.enum(["openai", "anthropic"]),
+const agentBase = {
   model: z.string().min(1),
   system_prompt: z.string().nullable().default(null),
-  temperature: z.number().min(0).max(1).default(0.7),
   max_tokens: z.int().positive().nullable().default(null),
-});
+};
+
+/** Settings differ by provider: the Claude API has no `temperature`. Null means "not sent". */
+export const agentConfigSchema = z.discriminatedUnion("provider", [
+  z.strictObject({
+    provider: z.literal("anthropic"),
+    ...agentBase,
+    effort: z.enum(["low", "medium", "high", "xhigh", "max"]).nullable().default(null),
+  }),
+  z.strictObject({
+    provider: z.literal("openai"),
+    ...agentBase,
+    temperature: z.number().min(0).max(2).nullable().default(null),
+  }),
+]);
 export type AgentConfig = z.infer<typeof agentConfigSchema>;
 
 const searchToolConfigSchema = z.strictObject({
@@ -17,14 +29,19 @@ const searchToolConfigSchema = z.strictObject({
   search_query_template: z.string().min(1),
 });
 
-const httpToolConfigSchema = z.strictObject({
-  tool_type: z.literal("http"),
-  // A template: placeholders are resolved at run time, so it may not be a URL yet.
-  http_url: z.string().min(1),
-  http_method: z.enum(["GET", "POST", "PUT", "DELETE"]).default("GET"),
-  http_headers: z.record(z.string(), z.string()).default({}),
-  http_body_template: z.string().nullable().default(null),
-});
+const httpToolConfigSchema = z
+  .strictObject({
+    tool_type: z.literal("http"),
+    // A template: placeholders are resolved at run time, so it may not be a URL yet.
+    http_url: z.string().min(1),
+    http_method: z.enum(["GET", "POST", "PUT", "DELETE"]).default("GET"),
+    http_headers: z.record(z.string(), z.string()).default({}),
+    http_body_template: z.string().nullable().default(null),
+  })
+  .refine((config) => config.http_method !== "GET" || !config.http_body_template, {
+    path: ["http_body_template"],
+    error: "a GET request cannot have a body",
+  });
 
 /** The `code` tool is deliberately absent until it can run in an isolated sandbox. */
 export const toolConfigSchema = z.discriminatedUnion("tool_type", [
@@ -32,6 +49,10 @@ export const toolConfigSchema = z.discriminatedUnion("tool_type", [
   httpToolConfigSchema,
 ]);
 export type ToolConfig = z.infer<typeof toolConfigSchema>;
+
+/** Passes its input through as a result of the run. */
+export const outputConfigSchema = z.strictObject({});
+export type OutputConfig = z.infer<typeof outputConfigSchema>;
 
 const ruleBase = {
   /** Upstream node whose output is tested. */

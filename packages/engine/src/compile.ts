@@ -63,9 +63,12 @@ export function compileGraph(graph: Graph): CompiledGraph {
 export function validateGraph(graph: Graph, registry: NodeRegistry): CompiledGraph {
   const compiled = compileGraph(graph);
   const issues: NodeConfigIssue[] = [];
-  for (const node of graph.nodes) {
+  for (const { node, ...wiring } of compiled.nodes.values()) {
     try {
-      registry.resolve(node);
+      const { executor, config } = registry.resolve(node);
+      for (const message of executor.check?.(config, wiring) ?? []) {
+        issues.push({ nodeId: node.id, message });
+      }
     } catch (error) {
       if (error instanceof InvalidNodeConfigError) issues.push(...error.issues);
       else if (error instanceof UnknownNodeTypeError)

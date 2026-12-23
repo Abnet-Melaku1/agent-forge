@@ -38,6 +38,11 @@ export class DuplicateNodeTypeError extends Error {
   override name = "DuplicateNodeTypeError";
 }
 
+/** Thrown by executors when another attempt would fail the same way. */
+export class NonRetryableError extends Error {
+  override name = "NonRetryableError";
+}
+
 export class NodeTimeoutError extends Error {
   override name = "NodeTimeoutError";
 }

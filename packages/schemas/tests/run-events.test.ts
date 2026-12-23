@@ -58,14 +58,9 @@ describe("runEventSchema", () => {
 });
 
 describe("nodeEventSchema", () => {
-  it("defaults usage to zero", () => {
-    // Nodes that call no model report no usage.
-    expect(nodeEventSchema.parse({ kind: "output", value: 1 })).toEqual({
-      kind: "output",
-      value: 1,
-      tokens_in: 0,
-      tokens_out: 0,
-      cost_cents: 0,
-    });
+  it("accepts a fractional cost", () => {
+    // Most calls cost a fraction of a cent, which must not be rounded away.
+    const event = { kind: "usage", tokens_in: 20, tokens_out: 5, cost_cents: 0.018 };
+    expect(nodeEventSchema.parse(event)).toEqual(event);
   });
 });

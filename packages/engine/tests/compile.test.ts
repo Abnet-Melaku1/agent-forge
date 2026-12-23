@@ -9,7 +9,7 @@ import {
   UnknownNodeError,
   validateGraph,
 } from "../src/index.ts";
-import { graph, registryOf } from "./support.ts";
+import { collect, graph, registryOf } from "./support.ts";
 
 describe("compileGraph", () => {
   it("preserves the order of a linear chain", () => {
@@ -61,5 +61,19 @@ describe("validateGraph", () => {
       "a",
       "b",
     ]);
+  });
+
+  it("reports problems an executor finds in its config or wiring", () => {
+    // Executors see their neighbours, so a router can reject targets that are not connected.
+    const picky = {
+      ...collect,
+      type: "picky",
+      check: (
+        _config: unknown,
+        wiring: { upstream: ReadonlySet<string>; downstream: ReadonlySet<string> },
+      ) => [`sees ${[...wiring.upstream].join()} and ${[...wiring.downstream].join()}`],
+    };
+    const wired = graph(["a", { id: "p", type: "picky" }, "b"], ["a>p", "p>b"]);
+    expect(() => validateGraph(wired, registryOf(picky))).toThrow('node "p": sees a and b');
   });
 });

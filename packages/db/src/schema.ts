@@ -2,6 +2,7 @@ import { type Graph, type JsonValue, type NodeStatus, type RunStatus } from "@ag
 import {
   integer,
   json,
+  numeric,
   pgTable,
   text,
   timestamp,
@@ -22,7 +23,8 @@ const usage = {
   tokensOut: integer("tokens_out")
     .notNull()
     .$default(() => 0),
-  costCents: integer("cost_cents")
+  // Fractional, and exact when summed.
+  costCents: numeric("cost_cents", { precision: 14, scale: 6, mode: "number" })
     .notNull()
     .$default(() => 0),
   latencyMs: integer("latency_ms")

@@ -6,6 +6,7 @@ import {
   InvalidNodeConfigError,
   InvalidRouteError,
   NodeTimeoutError,
+  NonRetryableError,
   UnknownNodeTypeError,
 } from "./errors.ts";
 import type { NodeRegistry } from "./registry.ts";
@@ -57,6 +58,7 @@ export async function* executeAttempt(
   const attemptSignal = AbortSignal.any([signal, attemptAbort.signal]);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let iterator: AsyncIterator<NodeEvent> | undefined;
+  let usage = { tokens_in: 0, tokens_out: 0, cost_cents: 0 };
 
   try {
     yield { kind: "node_started", node_id, attempt };
@@ -73,7 +75,6 @@ export async function* executeAttempt(
     }
 
     let value: JsonValue = null;
-    let usage = { tokens_in: 0, tokens_out: 0, cost_cents: 0 };
     const events = executor.execute({ nodeId: node_id, config, inputs, signal: attemptSignal });
     iterator = events[Symbol.asyncIterator]();
     for (;;) {
@@ -82,10 +83,11 @@ export async function* executeAttempt(
       const event = next.value;
       if (event.kind === "token") {
         yield { kind: "node_token", node_id, text: event.text };
-      } else {
+      } else if (event.kind === "usage") {
         const { tokens_in, tokens_out, cost_cents } = event;
-        value = event.value;
         usage = { tokens_in, tokens_out, cost_cents };
+      } else {
+        value = event.value;
       }
     }
 
@@ -112,9 +114,7 @@ export async function* executeAttempt(
       output: null,
       error: status === "failed" ? describe(error) : null,
       attempt,
-      tokens_in: 0,
-      tokens_out: 0,
-      cost_cents: 0,
+      ...usage,
       latency_ms: latency(),
     };
     return status === "cancelled" ? { status } : { status, retryable: isRetryable(error) };
@@ -136,9 +136,12 @@ function selectedTarget(output: JsonValue, downstream: ReadonlySet<string>): str
   return target;
 }
 
-/** A bad type or config fails the same way every time. */
 const isRetryable = (error: unknown): boolean =>
-  !(error instanceof UnknownNodeTypeError || error instanceof InvalidNodeConfigError);
+  !(
+    error instanceof NonRetryableError ||
+    error instanceof UnknownNodeTypeError ||
+    error instanceof InvalidNodeConfigError
+  );
 
 const describe = (error: unknown): string =>
   error instanceof Error ? error.message || error.name : String(error);

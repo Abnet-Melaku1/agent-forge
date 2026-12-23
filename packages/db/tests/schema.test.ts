@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sum } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { nodeExecutions, runs, workflows, workflowVersions } from "../src/index.ts";
@@ -144,4 +144,20 @@ describe("node executions", () => {
       expect(first(await test.db.select().from(nodeExecutions)).output).toEqual(output);
     },
   );
+
+  it("adds up fractional costs exactly", async () => {
+    // Costs are far below a cent, so neither rounding nor float drift is acceptable.
+    const runId = await seedRun();
+    const execution = { runId, nodeId: "a", status: "succeeded" as const };
+    await test.db.insert(nodeExecutions).values([
+      { ...execution, attempt: 1, costCents: 0.1 },
+      { ...execution, attempt: 2, costCents: 0.2 },
+      { ...execution, attempt: 3, costCents: 0.000015 },
+    ]);
+    const total = await test.db
+      .select({ cost: sum(nodeExecutions.costCents) })
+      .from(nodeExecutions);
+    expect(total).toEqual([{ cost: "0.300015" }]);
+    expect(first(await test.db.select().from(nodeExecutions)).costCents).toBe(0.1);
+  });
 });

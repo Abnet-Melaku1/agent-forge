@@ -11,5 +11,7 @@ export default {
   "packages/schemas/**/*.{ts,mjs,json}": gate("@agentforge/schemas"),
   "packages/engine/**/*.{ts,mjs,json}": gate("@agentforge/engine"),
   "packages/db/**/*.{ts,mjs,json,sql}": gate("@agentforge/db"),
+  "packages/providers/**/*.{ts,mjs,json}": gate("@agentforge/providers"),
+  "packages/nodes/**/*.{ts,mjs,json}": gate("@agentforge/nodes"),
   "packages/{config,types,ui}/**/*.{ts,tsx}": () => "pnpm --filter web typecheck",
 };

@@ -1,8 +1,8 @@
 import type { RunEvent } from "@agentforge/schemas";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { GraphCycleError, runGraph, streamRun } from "../src/index.ts";
-import { collect, drain, flaky, graph, registryOf, trace } from "./support.ts";
+import { GraphCycleError, NonRetryableError, runGraph, streamRun } from "../src/index.ts";
+import { collect, drain, flaky, graph, registryOf, spend, trace } from "./support.ts";
 
 const statuses = async (...args: Parameters<typeof runGraph>): Promise<Record<string, string>> => {
   const { status, nodes } = await runGraph(...args);
@@ -39,7 +39,7 @@ describe("streamRun", () => {
       output: "hey",
       tokens_in: 3,
       tokens_out: 2,
-      cost_cents: 1,
+      cost_cents: 0.25,
     });
   });
 
@@ -222,5 +222,37 @@ describe("reliability", () => {
       if (event.kind === "node_token") break;
     }
     expect(signal?.aborted).toBe(true);
+  });
+
+  it("does not retry a non-retryable error", async () => {
+    // Executors can say that trying again is pointless.
+    const rejected = spend(() => Promise.reject(new NonRetryableError("bad request")));
+    const node = { id: "a", type: "spend", retry_attempts: 3 };
+    const events = await drain(streamRun(graph([node]), registryOf(rejected)));
+    expect(trace(events)).toEqual(["run:started", "a:started", "a:failed", "run:failed"]);
+  });
+
+  it("reports what a failed attempt spent", async () => {
+    // Regression: failed attempts reported zero usage although the provider had billed them.
+    const failing = spend(() => Promise.reject(new Error("dropped")));
+    const events = await drain(streamRun(graph([{ id: "a", type: "spend" }]), registryOf(failing)));
+    expect(events.at(-2)).toMatchObject({
+      status: "failed",
+      tokens_in: 9,
+      tokens_out: 4,
+      cost_cents: 1.5,
+    });
+  });
+
+  it("reports what a cancelled node spent", async () => {
+    // Usage known before the cancellation is still billed.
+    const abort = new AbortController();
+    const stuck = spend(() => new Promise<never>(() => undefined));
+    const events = drain(
+      streamRun(graph([{ id: "a", type: "spend" }]), registryOf(stuck), { signal: abort.signal }),
+    );
+    await vi.advanceTimersByTimeAsync(1);
+    abort.abort();
+    expect((await events).at(-2)).toMatchObject({ status: "cancelled", cost_cents: 1.5 });
   });
 });

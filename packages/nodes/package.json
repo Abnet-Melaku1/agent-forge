@@ -1,0 +1,27 @@
+{
+  "name": "@agentforge/nodes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@agentforge/engine": "workspace:*",
+    "@agentforge/providers": "workspace:*",
+    "@agentforge/schemas": "workspace:*",
+    "undici": "^8.14.1"
+  },
+  "devDependencies": {
+    "@agentforge/config": "workspace:*",
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.4",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}

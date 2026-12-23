@@ -32,9 +32,6 @@ export function graph(
 const output = (value: Extract<NodeEvent, { kind: "output" }>["value"]): NodeEvent => ({
   kind: "output",
   value,
-  tokens_in: 0,
-  tokens_out: 0,
-  cost_cents: 0,
 });
 
 function executor(
@@ -68,8 +65,18 @@ export const talk = executor("talk", async function* () {
   await Promise.resolve();
   yield { kind: "token", text: "he" };
   yield { kind: "token", text: "y" };
-  yield { kind: "output", value: "hey", tokens_in: 3, tokens_out: 2, cost_cents: 1 };
+  yield { kind: "usage", tokens_in: 3, tokens_out: 2, cost_cents: 0.25 };
+  yield { kind: "output", value: "hey" };
 });
+
+/** Reports growing usage, then fails in the way it is told to. */
+export function spend(fail: () => Promise<never>): NodeExecutor<Record<string, never>> {
+  return executor("spend", async function* () {
+    yield { kind: "usage", tokens_in: 9, tokens_out: 1, cost_cents: 0.5 };
+    yield { kind: "usage", tokens_in: 9, tokens_out: 4, cost_cents: 1.5 };
+    await fail();
+  });
+}
 
 /** Fails until its nth attempt. */
 export function flaky(succeedOn: number): NodeExecutor<Record<string, never>> {

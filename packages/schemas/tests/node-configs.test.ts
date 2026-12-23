@@ -20,28 +20,37 @@ describe("constantConfigSchema", () => {
 });
 
 describe("agentConfigSchema", () => {
-  const valid = { provider: "anthropic", model: "some-model" };
+  const anthropic = { provider: "anthropic", model: "some-model" };
+  const openai = { provider: "openai", model: "some-model" };
 
-  it("fills in defaults", () => {
-    // Only the provider and model are required.
-    expect(agentConfigSchema.parse(valid)).toEqual({
-      ...valid,
+  it("leaves optional settings to the provider's defaults", () => {
+    // Only the provider and model are required; null means "do not send it".
+    expect(agentConfigSchema.parse(anthropic)).toEqual({
+      ...anthropic,
       system_prompt: null,
-      temperature: 0.7,
       max_tokens: null,
+      effort: null,
+    });
+    expect(agentConfigSchema.parse(openai)).toEqual({
+      ...openai,
+      system_prompt: null,
+      max_tokens: null,
+      temperature: null,
     });
   });
 
   it.each([
-    ["an empty model", { model: "" }],
-    ["a temperature above 1", { temperature: 1.1 }],
-    ["a negative temperature", { temperature: -0.1 }],
-    ["an unknown provider", { provider: "acme" }],
-    ["zero max tokens", { max_tokens: 0 }],
-    ["a misspelled field", { temprature: 0.2 }],
-  ])("rejects %s", (_label, override) => {
+    ["an empty model", { ...openai, model: "" }],
+    ["an unknown provider", { ...openai, provider: "acme" }],
+    ["zero max tokens", { ...openai, max_tokens: 0 }],
+    ["a temperature above 2", { ...openai, temperature: 2.1 }],
+    ["a misspelled field", { ...openai, temprature: 0.2 }],
+    ["an unknown effort", { ...anthropic, effort: "heroic" }],
+    // The Claude API no longer accepts sampling parameters on any model.
+    ["a temperature for anthropic", { ...anthropic, temperature: 0.7 }],
+  ])("rejects %s", (_label, config) => {
     // Bad agent settings fail here instead of reaching the provider.
-    expect(agentConfigSchema.safeParse({ ...valid, ...override }).success).toBe(false);
+    expect(agentConfigSchema.safeParse(config).success).toBe(false);
   });
 });
 
@@ -65,6 +74,7 @@ describe("toolConfigSchema", () => {
 
   it.each([
     ["an http tool without a url", { tool_type: "http" }],
+    ["a GET with a body", { tool_type: "http", http_url: "https://a.b", http_body_template: "x" }],
     ["a search tool without a query", { tool_type: "search" }],
     [
       "a search tool with http fields",

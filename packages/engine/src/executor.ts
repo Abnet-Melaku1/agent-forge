@@ -10,10 +10,18 @@ export interface NodeContext<C> {
   readonly signal: AbortSignal;
 }
 
+/** The nodes directly connected to a node. */
+export interface NodeWiring {
+  readonly upstream: ReadonlySet<string>;
+  readonly downstream: ReadonlySet<string>;
+}
+
 /** Handles one node type. Routers must output `{ selected_route: <downstream node id> | null }`. */
 export interface NodeExecutor<C> {
   readonly type: string;
   readonly role: NodeRole;
   readonly configSchema: z.ZodType<C>;
+  /** Problems the config schema cannot see, such as references to unconnected nodes. */
+  check?(config: C, wiring: NodeWiring): string[];
   execute(ctx: NodeContext<C>): AsyncIterable<NodeEvent>;
 }
