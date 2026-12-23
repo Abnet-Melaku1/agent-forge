@@ -1,0 +1,1 @@
+ALTER TABLE "workflow_version" ADD CONSTRAINT "uq_workflow_version_number" UNIQUE("workflow_id","version");
