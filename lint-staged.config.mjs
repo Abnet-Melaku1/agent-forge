@@ -15,5 +15,6 @@ export default {
   "packages/nodes/**/*.{ts,mjs,json}": gate("@agentforge/nodes"),
   "packages/queue/**/*.{ts,mjs,json}": gate("@agentforge/queue", ["typecheck", "lint"]),
   "apps/api/**/*.{ts,mjs,json}": gate("api"),
+  "apps/worker/**/*.{ts,mjs,json}": gate("worker"),
   "packages/{config,types,ui}/**/*.{ts,tsx}": () => "pnpm --filter web typecheck",
 };

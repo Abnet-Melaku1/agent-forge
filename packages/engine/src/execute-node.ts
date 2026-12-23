@@ -126,7 +126,8 @@ export async function* executeAttempt(
   }
 }
 
-function selectedTarget(output: JsonValue, downstream: ReadonlySet<string>): string | null {
+/** Reads the target from a router's output. Throws if the router may not select it. */
+export function selectedTarget(output: JsonValue, downstream: ReadonlySet<string>): string | null {
   const parsed = routerOutputSchema.safeParse(output);
   if (!parsed.success) throw new InvalidRouteError("router did not output a selected_route");
   const { selected_route: target } = parsed.data;

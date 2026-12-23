@@ -53,17 +53,34 @@ describe("run event stream", () => {
       kind: "run_snapshot",
       run: { id, status: "queued", nodes: [] },
     });
-    const events = [
-      { kind: "run_started" } as const,
-      started("a"),
-      token("a"),
-      finished("a"),
-      done,
-    ];
+    const events = [{ kind: "run_started" } as const, started("a"), token("a"), finished("a")];
     for (const event of events) await api.bus.publish(id, event);
+    await setRun(api, { status: "succeeded" });
+    await api.bus.publish(id, done);
     expect(await stream.closed).toBe(1000);
-    expect(stream.messages.slice(1)).toEqual(events);
+    expect(stream.messages.slice(1, -2)).toEqual(events);
+    expect(stream.messages.slice(-2)).toMatchObject([
+      { kind: "run_snapshot", run: { status: "succeeded" } },
+      done,
+    ]);
     expect(api.bus.subscriberCount(id)).toBe(0);
+  });
+
+  it("ends with the full state, including events that arrive too late", async () => {
+    // Workers publish independently, so the end can overtake another worker's last event.
+    const id = await createRun(api);
+    const stream = openStream(api, id);
+    await vi.waitFor(() => {
+      expect(stream.messages).toHaveLength(1);
+    });
+    await setRun(api, { status: "succeeded" });
+    await recordNode(api, id, { nodeId: "a" });
+    await Promise.all([api.bus.publish(id, done), api.bus.publish(id, finished("a"))]);
+    await stream.closed;
+    expect(stream.messages.slice(1)).toMatchObject([
+      { kind: "run_snapshot", run: { nodes: [{ node_id: "a", status: "succeeded" }] } },
+      done,
+    ]);
   });
 
   it("does not lose or repeat events that arrive while connecting", async () => {

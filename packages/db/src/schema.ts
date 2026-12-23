@@ -1,5 +1,7 @@
 import { type Graph, type JsonValue, type NodeStatus, type RunStatus } from "@agentforge/schemas";
+import { sql } from "drizzle-orm";
 import {
+  index,
   integer,
   json,
   numeric,
@@ -54,19 +56,28 @@ export const workflowVersions = pgTable(
   (table) => [unique("uq_workflow_version_number").on(table.workflowId, table.version)],
 );
 
-export const runs = pgTable("run", {
-  id: primaryId,
-  workflowVersionId: uuid("workflow_version_id")
-    .notNull()
-    .references(() => workflowVersions.id),
-  status: varchar("status", { length: 32 }).$type<RunStatus>().notNull(),
-  ...usage,
-  createdAt,
-  startedAt: timestamp("started_at", { withTimezone: true }),
-  finishedAt: timestamp("finished_at", { withTimezone: true }),
-  /** Set when someone cancels a run that a worker has already picked up. */
-  cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
-});
+export const runs = pgTable(
+  "run",
+  {
+    id: primaryId,
+    workflowVersionId: uuid("workflow_version_id")
+      .notNull()
+      .references(() => workflowVersions.id),
+    status: varchar("status", { length: 32 }).$type<RunStatus>().notNull(),
+    ...usage,
+    createdAt,
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    /** Set when someone cancels a run that a worker has already picked up. */
+    cancelRequestedAt: timestamp("cancel_requested_at", { withTimezone: true }),
+  },
+  // Workers regularly look for unfinished runs, which are few among many.
+  (table) => [
+    index("ix_run_unfinished")
+      .on(table.createdAt)
+      .where(sql`${table.status} in ('queued', 'running')`),
+  ],
+);
 
 export const nodeExecutions = pgTable(
   "node_execution",
@@ -85,6 +96,8 @@ export const nodeExecutions = pgTable(
     attempt: integer("attempt")
       .notNull()
       .$default(() => 1),
+    /** Set on a failed attempt that will be followed by another, which is due at this time. */
+    retryAt: timestamp("retry_at", { withTimezone: true }),
   },
   // Idempotency key: a retried job can never write the same attempt twice.
   (table) => [unique("uq_node_execution_attempt").on(table.runId, table.nodeId, table.attempt)],

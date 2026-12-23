@@ -1,0 +1,2 @@
+ALTER TABLE "node_execution" ADD COLUMN "retry_at" timestamp with time zone;--> statement-breakpoint
+CREATE INDEX "ix_run_unfinished" ON "run" USING btree ("created_at") WHERE "run"."status" in ('queued', 'running');

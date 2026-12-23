@@ -122,10 +122,19 @@ export class RunEventsGateway implements OnApplicationBootstrap, BeforeApplicati
     const isNews = createEventFilter(snapshot);
     deliver = (event) => {
       if (client.readyState !== client.OPEN || !isNews(event)) return;
-      send(client, event);
-      if (event.kind === "run_finished") client.close(1000);
+      if (event.kind !== "run_finished") {
+        send(client, event);
+        return;
+      }
+      deliver = () => undefined;
+      this.#finish(client, runId, event).catch((error: unknown) => {
+        this.#logger.error(`could not end the stream of run ${runId}: ${String(error)}`);
+        client.close(1011);
+      });
     };
-    early.forEach(deliver);
+    early.forEach((event) => {
+      deliver(event);
+    });
 
     const timer = setInterval(() => {
       client.ping();
@@ -136,6 +145,15 @@ export class RunEventsGateway implements OnApplicationBootstrap, BeforeApplicati
     client.on("close", () => {
       clearInterval(timer);
     });
+  }
+
+  /** Workers publish independently, so the last events of other nodes may still be on their way. */
+  async #finish(client: WebSocket, runId: string, event: RunEvent): Promise<void> {
+    const run = await this.#runs.find(runId);
+    if (client.readyState !== client.OPEN) return;
+    if (run) send(client, { kind: "run_snapshot", run });
+    send(client, event);
+    client.close(1000);
   }
 
   /** Pub/sub can lose the final event, which would leave the client waiting forever. */

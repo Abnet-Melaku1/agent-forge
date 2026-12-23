@@ -1,3 +1,4 @@
+export { clampDelay } from "./abort.ts";
 export * from "./compile.ts";
 export * from "./errors.ts";
 export * from "./execute-node.ts";

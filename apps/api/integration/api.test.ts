@@ -111,7 +111,7 @@ describe("api with real postgres and redis", () => {
     for (const event of events) await worker.publish(run.id, event);
     await closed;
     await worker.close();
-    expect(kinds).toEqual(["run_snapshot", "run_started", "run_finished"]);
+    expect(kinds).toEqual(["run_snapshot", "run_started", "run_snapshot", "run_finished"]);
   });
 
   it("delivers cancel requests to every listener", async () => {

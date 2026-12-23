@@ -1,0 +1,38 @@
+{
+  "name": "worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
+    "start": "tsx --env-file-if-exists=../../.env src/main.ts",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@agentforge/db": "workspace:*",
+    "@agentforge/engine": "workspace:*",
+    "@agentforge/nodes": "workspace:*",
+    "@agentforge/providers": "workspace:*",
+    "@agentforge/queue": "workspace:*",
+    "@agentforge/schemas": "workspace:*",
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@agentforge/config": "workspace:*",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/node": "^24.19.5",
+    "bullmq": "^6.9.1",
+    "eslint": "^9.39.4",
+    "testcontainers": "^12.2.3",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.9"
+  }
+}
