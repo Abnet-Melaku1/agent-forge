@@ -3,6 +3,7 @@ import {
   createWorkflowRequestSchema,
   type Graph,
   graphSchema,
+  type ListWorkflowsResponse,
   type PublishResponse,
   type ValidateResponse,
   type WorkflowDetailResponse,
@@ -32,6 +33,11 @@ export class WorkflowsController {
     @Body(new ZodPipe(createWorkflowRequestSchema)) body: CreateWorkflowRequest,
   ): Promise<WorkflowResponse> {
     return this.#workflows.create(body);
+  }
+
+  @Get()
+  list(): Promise<ListWorkflowsResponse> {
+    return this.#workflows.list();
   }
 
   @Get(":id")

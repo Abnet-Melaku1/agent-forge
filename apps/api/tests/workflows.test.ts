@@ -1,6 +1,8 @@
+import { runs } from "@agentforge/db";
+import { listWorkflowsResponseSchema } from "@agentforge/schemas";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { constant, type Harness, ORIGIN, startApi, validGraph } from "./support.ts";
+import { constant, createVersion, type Harness, ORIGIN, startApi, validGraph } from "./support.ts";
 
 let api: Harness;
 beforeAll(async () => {
@@ -124,6 +126,51 @@ describe("saving", () => {
     const body = method === "PUT" ? { name: "demo", draft } : undefined;
     const response = await api.request(method, `/workflows/${crypto.randomUUID()}`, body);
     expect(response).toEqual({ status: 404, body: { detail: "workflow not found" } });
+  });
+});
+
+describe("GET /workflows", () => {
+  const list = async () => {
+    const { status, body } = await api.request("GET", "/workflows");
+    expect(status).toBe(200);
+    return listWorkflowsResponseSchema.parse(body).workflows;
+  };
+
+  it("lists nothing at first", async () => {
+    // A new installation has no workflows.
+    expect(await list()).toEqual([]);
+  });
+
+  it("sums up the nodes and runs of each workflow, newest first", async () => {
+    // Runs belong to versions, but the library shows them per workflow.
+    const versionId = await createVersion(api);
+    const { db } = api.database;
+    await db.insert(runs).values([
+      {
+        workflowVersionId: versionId,
+        status: "failed",
+        costCents: 0.25,
+        createdAt: new Date("2026-01-01T00:00:00Z"),
+      },
+      {
+        workflowVersionId: versionId,
+        status: "succeeded",
+        costCents: 0.5,
+        createdAt: new Date("2026-01-02T00:00:00Z"),
+      },
+    ]);
+    await api.request("POST", "/workflows", { name: "empty", draft: { nodes: [], edges: [] } });
+
+    expect(await list()).toMatchObject([
+      { name: "empty", node_counts: {}, run_count: 0, cost_cents: 0, last_run: null },
+      {
+        name: "demo",
+        node_counts: { source: 1, output: 1 },
+        run_count: 2,
+        cost_cents: 0.75,
+        last_run: { status: "succeeded", created_at: "2026-01-02T00:00:00.000Z" },
+      },
+    ]);
   });
 });
 

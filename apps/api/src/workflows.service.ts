@@ -1,16 +1,39 @@
-import { type Database, eq, max, workflows, workflowVersions } from "@agentforge/db";
+import {
+  type Database,
+  desc,
+  eq,
+  max,
+  runs,
+  sql,
+  workflows,
+  workflowVersions,
+} from "@agentforge/db";
 import { type NodeRegistry, validateGraph } from "@agentforge/engine";
 import {
   type CreateWorkflowRequest,
   type Graph,
   graphSchema,
+  type ListWorkflowsResponse,
   type PublishResponse,
   type WorkflowDetailResponse,
   type WorkflowResponse,
+  type WorkflowSummary,
 } from "@agentforge/schemas";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import { DATABASE, REGISTRY } from "./dependencies.ts";
+
+/** There is no paging yet, so older workflows are left out of the list. */
+const LIST_LIMIT = 100;
+
+/** Counted by the database, because drafts can be megabytes of prompts. */
+const nodeCounts = sql<WorkflowSummary["node_counts"]>`(
+  select coalesce(json_object_agg(role, amount), '{}') from (
+    select node->>'role' as role, count(*) as amount
+    from json_array_elements(${workflows.draft}->'nodes') as node
+    group by 1
+  ) as counted
+)`;
 
 @Injectable()
 export class WorkflowsService {
@@ -32,6 +55,59 @@ export class WorkflowsService {
     const id = crypto.randomUUID();
     await this.#db.insert(workflows).values({ id, name, draft });
     return { id };
+  }
+
+  async list(): Promise<ListWorkflowsResponse> {
+    const { workflowId } = workflowVersions;
+    const ofVersion = eq(workflowVersions.id, runs.workflowVersionId);
+    const totals = this.#db
+      .select({
+        workflowId,
+        count: sql`count(*)`.as("run_count"),
+        costCents: sql`sum(${runs.costCents})`.as("total_cost"),
+      })
+      .from(runs)
+      .innerJoin(workflowVersions, ofVersion)
+      .groupBy(workflowId)
+      .as("totals");
+    const last = this.#db
+      .selectDistinctOn([workflowId], { workflowId, status: runs.status, at: runs.createdAt })
+      .from(runs)
+      .innerJoin(workflowVersions, ofVersion)
+      .orderBy(workflowId, desc(runs.createdAt))
+      .as("last");
+
+    const rows = await this.#db
+      .select({
+        id: workflows.id,
+        name: workflows.name,
+        createdAt: workflows.createdAt,
+        nodeCounts,
+        runCount: sql`coalesce(${totals.count}, 0)`.mapWith(Number),
+        costCents: sql`coalesce(${totals.costCents}, 0)`.mapWith(Number),
+        lastStatus: last.status,
+        lastAt: last.at,
+      })
+      .from(workflows)
+      .leftJoin(totals, eq(totals.workflowId, workflows.id))
+      .leftJoin(last, eq(last.workflowId, workflows.id))
+      .orderBy(desc(workflows.createdAt))
+      .limit(LIST_LIMIT);
+
+    return {
+      workflows: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        created_at: row.createdAt.toISOString(),
+        node_counts: row.nodeCounts,
+        run_count: row.runCount,
+        cost_cents: row.costCents,
+        last_run:
+          row.lastStatus && row.lastAt
+            ? { status: row.lastStatus, created_at: row.lastAt.toISOString() }
+            : null,
+      })),
+    };
   }
 
   async get(id: string): Promise<WorkflowDetailResponse> {
