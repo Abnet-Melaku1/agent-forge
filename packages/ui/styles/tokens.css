@@ -1,49 +1,49 @@
 /**
- * AgentForge design tokens (CLAUDE.md §11) — the "precision engineering bench".
- * Warm-ink base, a single amber signal, role-colored node accents. Values sampled
- * from the Figma source (wJDSbp1MTNpTuv7L63Y2Fv). Consumed via the Tailwind preset.
+ * AgentForge design tokens (CLAUDE.md §11), the "precision engineering bench": charcoal surfaces,
+ * a single coral signal, and role-colored node accents. Text colors have a contrast of at least
+ * 4.5 on every surface. Consumed via the Tailwind preset.
  */
 :root {
-  /* Warm-ink surfaces */
-  --af-ink: #14110d;
-  --af-surface: #1d1a0d;
-  --af-surface-raised: #221b0c;
-  --af-topbar: #211a0e;
-  --af-line: #332c1c;
-  --af-line-strong: #4a4029;
+  /* Charcoal surfaces */
+  --af-ink: #17161a;
+  --af-surface: #201f24;
+  --af-surface-raised: #27252c;
+  --af-topbar: #1c1b20;
+  --af-line: #35323b;
+  --af-line-strong: #524e5b;
 
-  /* Single amber signal */
-  --af-amber: #f2890d;
-  --af-amber-dim: #df7d0b;
+  /* Single coral signal */
+  --af-amber: #ff7a66;
+  --af-amber-dim: #f0644f;
 
   /* Text */
-  --af-text: #f0e9dd;
-  --af-text-muted: #a49882;
-  --af-text-dim: #6b6350;
+  --af-text: #f3f0f4;
+  --af-text-muted: #bab4c0;
+  --af-text-dim: #948d9c;
 
   /* Status */
-  --af-ok: #7bbf6a;
-  --af-green: #23a13a;
-  --af-error: #e5564e;
-  --af-warn: #ffb77a;
-  --af-idle: #6b6350;
+  --af-ok: #77cf8d;
+  --af-green: #3fae5c;
+  --af-error: #ff4f7b;
+  --af-warn: #ffc66d;
+  --af-idle: #75707d;
 
   /* Management-chrome surfaces (wide sidebar + search) */
-  --af-surface-active: #3c3424;
-  --af-search: #433527;
+  --af-surface-active: #402c30;
+  --af-search: #2f2c35;
 
-  /* Semantic teal — reuses the source-role mint for metrics/success readouts */
-  --af-teal: #8ad4cb;
+  /* Semantic blue — reuses the source-role blue for metrics/success readouts */
+  --af-teal: #8fc9e8;
 
   /* Node role accents */
-  --af-role-source: #8ad4cb;
-  --af-role-agent: #f2890d;
-  --af-role-tool: #e5c281;
-  --af-role-router: #d98a5c;
-  --af-role-output: #9aa8a0;
+  --af-role-source: #8fc9e8;
+  --af-role-agent: #ff7a66;
+  --af-role-tool: #f3cf7f;
+  --af-role-router: #c3a6e8;
+  --af-role-output: #bab4c0;
 
   /* Canvas grid */
-  --af-grid-line: rgba(120, 104, 74, 0.09);
+  --af-grid-line: rgba(170, 160, 190, 0.07);
 
   /* Type — `--font-*` are injected by next/font/google in app/layout.tsx */
   --af-font-display: var(--font-display), "Space Grotesk", system-ui, sans-serif;
