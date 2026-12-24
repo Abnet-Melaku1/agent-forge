@@ -14,20 +14,21 @@ The whole path from the canvas to a finished run:
 | API       | `apps/api`                             | Stores, loads, and publishes workflows, starts and cancels runs, streams run events.                                                                   |
 | Worker    | `apps/worker`, `packages/queue`        | Runs one job per node, retries, and recovers from crashes.                                                                                             |
 | Editor    | `apps/web/app/editor`                  | Adds, removes, renames, and connects nodes, edits their settings, saves automatically, runs the workflow, shows live progress, and cancels.            |
+| Library   | `apps/web/app/page.tsx`                | Lists saved workflows with their run status and cost, and creates new ones.                                                                            |
 
 ## What is still a mock-up
 
-- **All pages except the editor** show sample data from `apps/web/lib/mock`.
+- **All pages except the workflow list and the editor** show sample data from `apps/web/lib/mock`.
 - **The search tool** returns a placeholder, because no search provider is configured.
 - **Deploy** does nothing yet.
 
 ## Known gaps
 
-- The editor opens the workflow last edited in that browser. There is no list of saved workflows, and no way to start a second one.
+- Workflows cannot be deleted, and the list shows only the newest 100.
 - There is no undo, and two tabs editing the same workflow overwrite each other.
 - HTTP headers, timeouts, retries, and the token limit have no form fields yet.
 - There is no login. Do not expose the API publicly.
-- Agents have been tested against simulated model APIs only.
+- Automated tests use simulated model APIs. One run with the real Claude API succeeded on 2026-12-24 (Haiku 5.5). OpenAI has not been tried for real.
 - OpenAI reports usage at the end of a response, so a cancelled OpenAI call shows no cost.
 - An attempt whose worker crashed shows no cost.
 - The code tool is absent until it can run in an isolated sandbox.
