@@ -63,9 +63,16 @@ export function compileGraph(graph: Graph): CompiledGraph {
 export function validateGraph(graph: Graph, registry: NodeRegistry): CompiledGraph {
   const compiled = compileGraph(graph);
   const issues: NodeConfigIssue[] = [];
-  for (const { node, ...wiring } of compiled.nodes.values()) {
+  const sourcesOf = (id: string): string[] =>
+    [...(compiled.nodes.get(id)?.upstream ?? [])].flatMap((source) => {
+      const type = compiled.nodes.get(source)?.node.type ?? "";
+      const isRouter = registry.has(type) && registry.get(type).role === "router";
+      return isRouter ? sourcesOf(source) : [source];
+    });
+  for (const { node, downstream } of compiled.nodes.values()) {
     try {
       const { executor, config } = registry.resolve(node);
+      const wiring = { upstream: new Set(sourcesOf(node.id)), downstream };
       for (const message of executor.check?.(config, wiring) ?? []) {
         issues.push({ nodeId: node.id, message });
       }

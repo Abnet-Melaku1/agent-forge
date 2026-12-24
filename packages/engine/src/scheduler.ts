@@ -22,6 +22,7 @@ type EdgeState = "live" | "disabled" | "blocked";
 export class RunScheduler {
   readonly #graph: CompiledGraph;
   readonly #settled = new Set<string>();
+  readonly #routers = new Set<string>();
   /** For each node, the state of the incoming edges settled so far, keyed by upstream id. */
   readonly #incoming = new Map<string, Map<string, EdgeState>>();
 
@@ -40,6 +41,10 @@ export class RunScheduler {
       throw new NodeAlreadyCompletedError(`node "${nodeId}" was already completed`);
     }
 
+    if (completion.status === "succeeded" && completion.selectedTarget !== undefined) {
+      this.#routers.add(nodeId);
+    }
+
     const advance: Advance = { ready: [], skipped: [] };
     this.#settle(nodeId, advance, (target) => {
       if (completion.status === "failed") return "blocked";
@@ -49,10 +54,11 @@ export class RunScheduler {
     return advance;
   }
 
-  /** Upstream nodes whose output feeds this one. */
+  /** Nodes whose output feeds this one. A router stands for its own inputs, which it passes on. */
   liveInputs(nodeId: string): string[] {
     const incoming = this.#incoming.get(nodeId) ?? new Map<string, EdgeState>();
-    return [...this.#node(nodeId).upstream].filter((id) => incoming.get(id) === "live");
+    const live = [...this.#node(nodeId).upstream].filter((id) => incoming.get(id) === "live");
+    return [...new Set(live.flatMap((id) => (this.#routers.has(id) ? this.liveInputs(id) : [id])))];
   }
 
   get isDone(): boolean {

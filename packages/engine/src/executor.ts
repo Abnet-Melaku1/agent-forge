@@ -4,15 +4,19 @@ import type { z } from "zod";
 export interface NodeContext<C> {
   readonly nodeId: string;
   readonly config: C;
-  /** Outputs of the upstream nodes that ran, keyed by node id. */
+  /**
+   * Outputs of the upstream nodes that ran, keyed by node id. In place of a router, the nodes that
+   * fed the router appear.
+   */
   readonly inputs: Record<string, JsonValue>;
   /** Aborts on timeout or cancellation; pass it to every I/O call. */
   readonly signal: AbortSignal;
 }
 
-/** The nodes directly connected to a node. */
 export interface NodeWiring {
+  /** Nodes that can appear in its inputs, looking through routers. */
   readonly upstream: ReadonlySet<string>;
+  /** Nodes directly connected to its output. */
   readonly downstream: ReadonlySet<string>;
 }
 

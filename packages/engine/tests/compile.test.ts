@@ -75,5 +75,12 @@ describe("validateGraph", () => {
     };
     const wired = graph(["a", { id: "p", type: "picky" }, "b"], ["a>p", "p>b"]);
     expect(() => validateGraph(wired, registryOf(picky))).toThrow('node "p": sees a and b');
+
+    // Routers pass their inputs on, so those are what the next node can refer to.
+    const routed = graph(
+      ["a", { id: "r", type: "route", config: { to: "p" } }, { id: "p", type: "picky" }, "b"],
+      ["a>r", "r>p", "p>b"],
+    );
+    expect(() => validateGraph(routed, registryOf(picky))).toThrow('node "p": sees a and b');
   });
 });

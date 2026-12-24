@@ -73,12 +73,29 @@ describe("streamRun", () => {
   it("runs a node where router branches rejoin", async () => {
     // Regression: the join runs, with only the live branch as input.
     const routed = graph(
-      [{ id: "r", type: "route", config: { to: "a" } }, "a", "b", "join"],
-      ["r>a", "r>b", "a>join", "b>join"],
+      ["x", { id: "r", type: "route", config: { to: "a" } }, "a", "b", "join"],
+      ["x>r", "r>a", "r>b", "a>join", "b>join"],
     );
     const result = await runGraph(routed, registryOf());
     expect(result.nodes.get("b")?.status).toBe("skipped");
-    expect(result.nodes.get("join")?.output).toEqual({ a: { r: { selected_route: "a" } } });
+    expect(result.nodes.get("join")?.output).toEqual({ a: { x: {} } });
+  });
+
+  it("hands a router's inputs to the branch it selects", async () => {
+    // Regression: the branch received only the router's decision, never the data being routed.
+    const chained = graph(
+      [
+        "x",
+        "y",
+        { id: "r1", type: "route", config: { to: "r2" } },
+        { id: "r2", type: "route", config: { to: "end" } },
+        "end",
+      ],
+      ["x>r1", "r1>r2", "y>r2", "r2>end", "x>end"],
+    );
+    const result = await runGraph(chained, registryOf());
+    expect(result.nodes.get("end")?.output).toEqual({ x: {}, y: {} });
+    expect(result.nodes.get("r1")?.output).toEqual({ selected_route: "r2" });
   });
 
   it.each([["ghost"], [42]])("fails a router that selects %j", async (to) => {
