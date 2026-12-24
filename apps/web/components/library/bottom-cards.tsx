@@ -1,46 +1,59 @@
+"use client";
+
+import { nodeRoleSchema } from "@agentforge/schemas";
 import { PanelLabel } from "@agentforge/ui/panel";
 import { Zap } from "lucide-react";
 
-import { libraryStats } from "@/lib/mock/workflows";
+import { formatCents } from "@/lib/format";
+import { libraryTotals } from "@/lib/library";
+import { roleStyles } from "@/lib/roles";
+import { useLibraryStore } from "@/stores/library-store";
 
 export function NodeDistributionCard(): React.ReactElement {
-  const bars = libraryStats.distribution;
+  const workflows = useLibraryStore((s) => s.workflows);
+  const { nodes } = libraryTotals(workflows ?? []);
+  const highest = Math.max(1, ...Object.values(nodes));
   return (
     <Card>
       <div className="flex items-center justify-between">
         <PanelLabel>Node_Distribution</PanelLabel>
         <span className="font-display text-sm font-semibold uppercase tracking-widest text-amber">
-          Live
+          By role
         </span>
       </div>
       <div className="mt-6 flex h-24 items-end gap-2.5">
-        {bars.map((h, i) => (
-          <div
-            key={i}
-            className="flex-1 border border-line-strong bg-surface-raised"
-            style={{ height: `${Math.max(h * 100, 8)}%` }}
-          />
-        ))}
+        {nodeRoleSchema.options.map((role) => {
+          const count = nodes[role] ?? 0;
+          return (
+            <div key={role} className="flex h-full flex-1 flex-col justify-end gap-1.5 text-center">
+              <span className="font-mono text-[11px] text-fg">{count}</span>
+              <div
+                className={roleStyles[role].bg}
+                style={{ height: `${Math.max((count / highest) * 60, 2)}%` }}
+              />
+              <span className="font-mono text-[9px] uppercase text-dim">{role}</span>
+            </div>
+          );
+        })}
       </div>
     </Card>
   );
 }
 
 export function CostAccumulationCard(): React.ReactElement {
-  const { costAccumulation, costDeltaPct } = libraryStats;
+  const workflows = useLibraryStore((s) => s.workflows);
+  const { runs, costCents } = libraryTotals(workflows ?? []);
   return (
     <Card>
       <div className="flex items-center justify-between">
         <PanelLabel>Total_Cost_Accumulation</PanelLabel>
         <span className="font-display text-sm font-semibold uppercase tracking-widest text-muted">
-          Daily
+          All time
         </span>
       </div>
-      <p className="mt-6 font-mono text-3xl text-fg">
-        ${costAccumulation.toLocaleString("en-US", { minimumFractionDigits: 2 })}
-      </p>
+      <p className="mt-6 font-mono text-3xl text-fg">{formatCents(costCents)}</p>
       <p className="mt-2 font-mono text-xs text-amber">
-        +{costDeltaPct}% <span className="text-dim">FROM PREV_CYCLE</span>
+        {formatCents(runs ? costCents / runs : 0)} <span className="text-dim">PER RUN</span>
       </p>
     </Card>
   );
