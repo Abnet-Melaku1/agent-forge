@@ -1,7 +1,9 @@
 import {
+  and,
   type Database,
   desc,
   eq,
+  inArray,
   max,
   runs,
   sql,
@@ -19,7 +21,7 @@ import {
   type WorkflowResponse,
   type WorkflowSummary,
 } from "@agentforge/schemas";
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 
 import { DATABASE, REGISTRY } from "./dependencies.ts";
 
@@ -128,6 +130,27 @@ export class WorkflowsService {
       .returning({ id: workflows.id });
     if (updated.length === 0) throw new NotFoundException("workflow not found");
     return { id };
+  }
+
+  /** Deletes a workflow with its versions and runs, unless one of the runs is not over yet. */
+  delete(id: string): Promise<WorkflowResponse> {
+    return this.#db.transaction(async (tx) => {
+      const [active] = await tx
+        .select({ id: runs.id })
+        .from(runs)
+        .innerJoin(workflowVersions, eq(workflowVersions.id, runs.workflowVersionId))
+        .where(
+          and(eq(workflowVersions.workflowId, id), inArray(runs.status, ["queued", "running"])),
+        )
+        .limit(1);
+      if (active) throw new ConflictException("a run of this workflow is still in progress");
+      const deleted = await tx
+        .delete(workflows)
+        .where(eq(workflows.id, id))
+        .returning({ id: workflows.id });
+      if (deleted.length === 0) throw new NotFoundException("workflow not found");
+      return { id };
+    });
   }
 
   /** Validates the draft and freezes it as the next version. */

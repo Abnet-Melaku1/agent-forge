@@ -1,5 +1,5 @@
 import { runs } from "@agentforge/db";
-import { listWorkflowsResponseSchema } from "@agentforge/schemas";
+import { listWorkflowsResponseSchema, type RunStatus } from "@agentforge/schemas";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { constant, createVersion, type Harness, ORIGIN, startApi, validGraph } from "./support.ts";
@@ -171,6 +171,35 @@ describe("GET /workflows", () => {
         last_run: { status: "succeeded", created_at: "2026-01-02T00:00:00.000Z" },
       },
     ]);
+  });
+});
+
+describe("DELETE /workflows/:id", () => {
+  const setup = async (status: RunStatus): Promise<string> => {
+    const workflowVersionId = await createVersion(api);
+    await api.database.db.insert(runs).values({ workflowVersionId, status });
+    const workflow = await api.database.db.query.workflows.findFirst();
+    return `/workflows/${workflow?.id ?? ""}`;
+  };
+
+  it("deletes a workflow and its history", async () => {
+    // The library must not list it again.
+    const path = await setup("succeeded");
+    expect((await api.request("DELETE", path)).status).toBe(200);
+    expect((await api.request("GET", path)).status).toBe(404);
+    expect(await api.database.db.$count(runs)).toBe(0);
+    expect((await api.request("DELETE", path)).status).toBe(404);
+  });
+
+  it.each(["queued", "running"] as const)("refuses while a run is %s", async (status) => {
+    // A worker is, or soon will be, spending money on it and has to be able to record that.
+    const path = await setup(status);
+    const response = await api.request("DELETE", path);
+    expect(response).toEqual({
+      status: 409,
+      body: { detail: "a run of this workflow is still in progress" },
+    });
+    expect((await api.request("GET", path)).status).toBe(200);
   });
 });
 

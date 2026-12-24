@@ -9,7 +9,7 @@ import {
   type WorkflowDetailResponse,
   type WorkflowResponse,
 } from "@agentforge/schemas";
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from "@nestjs/common";
 
 import { WorkflowsService } from "./workflows.service.ts";
 import { idPipe, ZodPipe } from "./zod-pipe.ts";
@@ -51,6 +51,11 @@ export class WorkflowsController {
     @Body(new ZodPipe(createWorkflowRequestSchema)) body: CreateWorkflowRequest,
   ): Promise<WorkflowResponse> {
     return this.#workflows.update(id, body);
+  }
+
+  @Delete(":id")
+  delete(@Param("id", idPipe) id: string): Promise<WorkflowResponse> {
+    return this.#workflows.delete(id);
   }
 
   @Post(":id/versions")
