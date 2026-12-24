@@ -35,7 +35,9 @@ export function NodeCard({ id, selected }: NodeProps): React.ReactElement | null
         running && "border-role-agent",
       )}
     >
-      <Handle type="target" position={Position.Left} className={HANDLE} />
+      {node.role !== "source" && (
+        <Handle type="target" position={Position.Left} className={HANDLE} />
+      )}
 
       {/* Role tab header */}
       <div className={cn("flex items-center justify-between px-3 py-1", role.bg)}>
@@ -47,11 +49,15 @@ export function NodeCard({ id, selected }: NodeProps): React.ReactElement | null
 
       {/* Body */}
       <div className="px-3 py-2.5">
-        <p className="font-mono text-[13px] text-fg">{node.id}</p>
-        <p className="mt-0.5 font-mono text-[11px] uppercase tracking-wide text-dim">{subtitle(node)}</p>
+        <p className="truncate font-mono text-[13px] text-fg">{node.id}</p>
+        <p className="mt-0.5 font-mono text-[11px] uppercase tracking-wide text-dim">
+          {subtitle(node)}
+        </p>
       </div>
 
-      <Handle type="source" position={Position.Right} className={HANDLE} />
+      {node.role !== "output" && (
+        <Handle type="source" position={Position.Right} className={HANDLE} />
+      )}
     </div>
   );
 }

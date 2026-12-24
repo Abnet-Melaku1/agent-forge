@@ -3,35 +3,62 @@ import {
   errorResponseSchema,
   publishResponseSchema,
   runResponseSchema,
+  type WorkflowDetailResponse,
+  workflowDetailResponseSchema,
   workflowResponseSchema,
 } from "@agentforge/schemas";
 import type { z } from "zod";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-/** Saves a graph and freezes it as a version that can run. Returns the version's id. */
-export async function publishWorkflow(workflow: CreateWorkflowRequest): Promise<string> {
-  const { id } = await post("/workflows", workflowResponseSchema, workflow);
-  const version = await post(`/workflows/${id}/versions`, publishResponseSchema);
+export class ApiError extends Error {
+  override name = "ApiError";
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+export const getWorkflow = (id: string): Promise<WorkflowDetailResponse> =>
+  request("GET", `/workflows/${id}`, workflowDetailResponseSchema);
+
+export async function createWorkflow(workflow: CreateWorkflowRequest): Promise<string> {
+  return (await request("POST", "/workflows", workflowResponseSchema, workflow)).id;
+}
+
+export async function updateWorkflow(id: string, workflow: CreateWorkflowRequest): Promise<void> {
+  await request("PUT", `/workflows/${id}`, workflowResponseSchema, workflow);
+}
+
+/** Freezes the saved draft as a version that can run. Returns the version's id. */
+export async function publishWorkflow(id: string): Promise<string> {
+  const version = await request("POST", `/workflows/${id}/versions`, publishResponseSchema);
   return version.version_id;
 }
 
 export async function createRun(versionId: string): Promise<string> {
-  return (await post(`/versions/${versionId}/runs`, runResponseSchema)).id;
+  return (await request("POST", `/versions/${versionId}/runs`, runResponseSchema)).id;
 }
 
 export async function cancelRun(runId: string): Promise<void> {
-  await post(`/runs/${runId}/cancel`, runResponseSchema);
+  await request("POST", `/runs/${runId}/cancel`, runResponseSchema);
 }
 
 export const runStreamUrl = (runId: string): string =>
   `${API_URL.replace(/^http/, "ws")}/runs/${runId}/events`;
 
-async function post<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+async function request<T>(
+  method: "GET" | "POST" | "PUT",
+  path: string,
+  schema: z.ZodType<T>,
+  body?: unknown,
+): Promise<T> {
   let response: Response;
   try {
     response = await fetch(API_URL + path, {
-      method: "POST",
+      method,
       ...(body !== undefined && {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -43,5 +70,8 @@ async function post<T>(path: string, schema: z.ZodType<T>, body?: unknown): Prom
   const payload: unknown = await response.json().catch(() => null);
   if (response.ok) return schema.parse(payload);
   const error = errorResponseSchema.safeParse(payload);
-  throw new Error(error.data?.detail ?? `The API answered with status ${response.status}.`);
+  throw new ApiError(
+    error.data?.detail ?? `The API answered with status ${response.status}.`,
+    response.status,
+  );
 }

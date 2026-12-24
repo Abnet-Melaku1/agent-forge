@@ -5,9 +5,10 @@ import {
   graphSchema,
   type PublishResponse,
   type ValidateResponse,
+  type WorkflowDetailResponse,
   type WorkflowResponse,
 } from "@agentforge/schemas";
-import { Body, Controller, HttpCode, Inject, Param, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Put } from "@nestjs/common";
 
 import { WorkflowsService } from "./workflows.service.ts";
 import { idPipe, ZodPipe } from "./zod-pipe.ts";
@@ -31,6 +32,19 @@ export class WorkflowsController {
     @Body(new ZodPipe(createWorkflowRequestSchema)) body: CreateWorkflowRequest,
   ): Promise<WorkflowResponse> {
     return this.#workflows.create(body);
+  }
+
+  @Get(":id")
+  get(@Param("id", idPipe) id: string): Promise<WorkflowDetailResponse> {
+    return this.#workflows.get(id);
+  }
+
+  @Put(":id")
+  update(
+    @Param("id", idPipe) id: string,
+    @Body(new ZodPipe(createWorkflowRequestSchema)) body: CreateWorkflowRequest,
+  ): Promise<WorkflowResponse> {
+    return this.#workflows.update(id, body);
   }
 
   @Post(":id/versions")

@@ -1,4 +1,8 @@
-import type { NodeExecutionResponse, RunDetailResponse, RunStreamMessage } from "@agentforge/schemas";
+import type {
+  NodeExecutionResponse,
+  RunDetailResponse,
+  RunStreamMessage,
+} from "@agentforge/schemas";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useRunStore } from "@/stores/run-store";
@@ -80,7 +84,8 @@ beforeEach(() => {
       return Promise.resolve(Response.json(failure.body, { status: failure.status }));
     }
     const id = RUN_ID;
-    if (url.endsWith("/versions")) return Promise.resolve(Response.json({ version_id: id, order: [] }));
+    if (url.endsWith("/versions"))
+      return Promise.resolve(Response.json({ version_id: id, order: [] }));
     return Promise.resolve(Response.json({ id, status: "queued" }));
   });
   useRunStore.getState().reset();
@@ -91,25 +96,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const graph = { nodes: [], edges: [] };
+const WORKFLOW_ID = "0b0f8e5e-6d53-4c7e-9a43-6f1c3a1f0002";
+const save = (): Promise<string> => Promise.resolve(WORKFLOW_ID);
 const state = () => useRunStore.getState();
 const logText = (): string[] => state().log.map((line) => `${line.node}: ${line.text}`);
 
 async function start(): Promise<FakeSocket> {
-  await state().startRun("demo", graph);
+  await state().startRun(save);
   const socket = FakeSocket.all.at(-1);
   if (!socket) throw new Error("no socket was opened");
   return socket;
 }
 
 describe("run store", () => {
-  it("publishes the given graph and follows the run", async () => {
+  it("publishes the saved workflow and follows the run", async () => {
     // What is on the canvas is what runs.
     const socket = await start();
-    expect(requests[0]).toEqual({
-      url: "http://localhost:8000/workflows",
-      body: { name: "demo", draft: graph },
-    });
+    expect(requests.map(({ url }) => url)).toEqual([
+      `http://localhost:8000/workflows/${WORKFLOW_ID}/versions`,
+      `http://localhost:8000/versions/${RUN_ID}/runs`,
+    ]);
     expect(socket.url).toBe(`ws://localhost:8000/runs/${RUN_ID}/events`);
     socket.send(snapshot("queued"), { kind: "run_started" }, started("A"));
     expect(state()).toMatchObject({ phase: "running", nodeStatus: { A: "running" } });
@@ -202,10 +208,18 @@ describe("run store", () => {
   it("explains why a graph was refused", async () => {
     // The reason comes from the backend's validation.
     failure = { path: "/versions", status: 422, body: { detail: 'node "A": bad config' } };
-    await state().startRun("demo", graph);
+    await state().startRun(save);
     expect(state().phase).toBe("failed");
     expect(logText().at(-1)).toBe('SYSTEM: node "A": bad config');
     expect(FakeSocket.all).toHaveLength(0);
+  });
+
+  it("does not run a workflow that could not be saved", async () => {
+    // It would run an older graph than the one on the canvas.
+    await state().startRun(() => Promise.reject(new Error("offline")));
+    expect(state().phase).toBe("failed");
+    expect(logText().at(-1)).toBe("SYSTEM: offline");
+    expect(requests).toEqual([]);
   });
 
   it("reconnects when the connection drops", async () => {

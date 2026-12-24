@@ -1,8 +1,4 @@
-import {
-  type CreateWorkflowRequest,
-  isTerminalRunStatus,
-  runStreamMessageSchema,
-} from "@agentforge/schemas";
+import { isTerminalRunStatus, runStreamMessageSchema } from "@agentforge/schemas";
 import { create } from "zustand";
 
 import { cancelRun, createRun, publishWorkflow, runStreamUrl } from "@/lib/api";
@@ -11,8 +7,8 @@ import { addLine, applyMessage, emptyView, type Moment, type RunView } from "@/l
 interface RunState extends RunView {
   /** Set once the backend has accepted the run. */
   runId: string | null;
-  /** Publishes the graph and runs it, replacing the run shown so far. */
-  startRun: (name: string, graph: CreateWorkflowRequest["draft"]) => Promise<void>;
+  /** Publishes a workflow and runs it, replacing the run shown so far. */
+  startRun: (saveWorkflow: () => Promise<string>) => Promise<void>;
   cancelRun: () => Promise<void>;
   reset: () => void;
 }
@@ -77,14 +73,14 @@ export const useRunStore = create<RunState>((set, get) => {
     ...emptyView,
     runId: null,
 
-    startRun: async (name, graph) => {
+    startRun: async (saveWorkflow) => {
       leave();
       const current: Session = { startedAt: Date.now() };
       session = current;
       set({ ...emptyView, runId: null, phase: "running" });
       try {
         log(current, "Publishing workflow...");
-        const runId = await createRun(await publishWorkflow({ name, draft: graph }));
+        const runId = await createRun(await publishWorkflow(await saveWorkflow()));
         if (session !== current) return;
         log(current, `Run queued: ${runId}`);
         set({ runId });

@@ -89,6 +89,44 @@ describe("POST /workflows/validate", () => {
   });
 });
 
+describe("saving", () => {
+  const draft = {
+    nodes: [{ ...constant("a"), position: { x: 12.5, y: -40 } }],
+    edges: [],
+  };
+
+  it("returns what was saved", async () => {
+    // The editor restores the canvas, including where nodes were placed.
+    const { body } = await api.request("POST", "/workflows", { name: "demo", draft });
+    const { id } = body as { id: string };
+    const loaded = await api.request("GET", `/workflows/${id}`);
+    expect(loaded.status).toBe(200);
+    expect(loaded.body).toMatchObject({ id, name: "demo", draft });
+  });
+
+  it("replaces the draft but not published versions", async () => {
+    // Editing must never change what an earlier run executed.
+    const { body } = await api.request("POST", "/workflows", { name: "demo", draft: validGraph });
+    const { id } = body as { id: string };
+    await api.request("POST", `/workflows/${id}/versions`);
+    const updated = await api.request("PUT", `/workflows/${id}`, { name: "renamed", draft });
+    expect(updated).toEqual({ status: 200, body: { id } });
+    expect((await api.request("GET", `/workflows/${id}`)).body).toMatchObject({
+      name: "renamed",
+      draft,
+    });
+    const [version] = await api.database.db.query.workflowVersions.findMany();
+    expect(version?.graph.nodes.map((node) => node.id)).toEqual(["a", "b"]);
+  });
+
+  it.each(["GET", "PUT"])("answers 404 to %s for an unknown workflow", async (method) => {
+    // The editor then starts a new workflow.
+    const body = method === "PUT" ? { name: "demo", draft } : undefined;
+    const response = await api.request(method, `/workflows/${crypto.randomUUID()}`, body);
+    expect(response).toEqual({ status: 404, body: { detail: "workflow not found" } });
+  });
+});
+
 describe("publishing", () => {
   const create = async (draft: unknown): Promise<string> => {
     const { status, body } = await api.request("POST", "/workflows", { name: "demo", draft });

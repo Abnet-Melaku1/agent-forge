@@ -8,15 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { roleStyles } from "@/lib/roles";
 import type { RunPhase } from "@/lib/run-view";
 import { normalizeBar } from "@/lib/timeline";
-import { initialNodes } from "@/lib/workflow";
+import { useCanvasStore } from "@/stores/canvas-store";
 import { useRunStore } from "@/stores/run-store";
-
-const roleById = new Map(initialNodes.map((n) => [n.id, n.role]));
-
-function nodeTextClass(node: string): string {
-  const role = roleById.get(node);
-  return role ? roleStyles[role].text : "text-muted";
-}
 
 const PHASES: Record<RunPhase, { label: string; tone: LedTone }> = {
   idle: { label: "Idle", tone: "idle" },
@@ -31,6 +24,11 @@ const PHASES: Record<RunPhase, { label: string; tone: LedTone }> = {
 const LEVELS = { ok: "text-ok", error: "text-error" };
 
 export function ExecutionLog(): React.ReactElement {
+  const nodes = useCanvasStore((s) => s.nodes);
+  const nodeTextClass = (id: string): string => {
+    const role = nodes.find((node) => node.id === id)?.role;
+    return role ? roleStyles[role].text : "text-muted";
+  };
   const phase = useRunStore((s) => s.phase);
   const log = useRunStore((s) => s.log);
   const timeline = useRunStore((s) => s.timeline);
@@ -104,12 +102,12 @@ export function ExecutionLog(): React.ReactElement {
         <div className="overflow-y-auto px-5 py-3">
           <PanelLabel className="text-dim">Node_Execution_Timeline</PanelLabel>
           <div className="mt-3 space-y-2.5">
-            {initialNodes.map(({ id, role }) => {
+            {nodes.map(({ id, role }) => {
               const bar = timeline[id];
               const [from, to] = bar ? normalizeBar(bar.start, bar.end, end) : [0, 0];
               return (
                 <div key={id} className="flex items-center gap-3">
-                  <span className="w-24 shrink-0 font-mono text-[11px] uppercase text-muted">{id}</span>
+                  <span className="w-24 shrink-0 truncate font-mono text-[11px] uppercase text-muted">{id}</span>
                   <div className="relative h-4 flex-1 bg-ink">
                     {bar && (
                       <div

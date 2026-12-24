@@ -21,12 +21,14 @@ export function TopBar({
   onRun,
   onCancel,
   runState = "ready",
+  runDisabled = false,
 }: {
   center?: ReactNode;
   onRun?: () => void;
   onCancel?: () => void;
   /** `busy` is a run that cannot be cancelled at the moment. */
   runState?: "ready" | "running" | "busy";
+  runDisabled?: boolean;
 }): React.ReactElement {
   return (
     <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-topbar pl-3 pr-3 sm:gap-6 sm:pl-5 sm:pr-4">
@@ -46,7 +48,7 @@ export function TopBar({
           Deploy
         </Button>
         {runState === "ready" ? (
-          <Button variant="primary" size="sm" onClick={onRun}>
+          <Button variant="primary" size="sm" onClick={onRun} disabled={runDisabled}>
             <Play className="h-3 w-3" fill="currentColor" />
             Run
           </Button>

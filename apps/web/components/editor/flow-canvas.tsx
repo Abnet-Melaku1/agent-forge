@@ -1,74 +1,124 @@
 "use client";
 
+import type { Edge as WorkflowEdge } from "@agentforge/schemas";
 import {
   Background,
   BackgroundVariant,
-  ReactFlow,
-  ReactFlowProvider,
-  useEdgesState,
-  useNodesState,
   type Edge,
+  type EdgeChange,
   type Node,
-  type NodeMouseHandler,
+  type NodeChange,
+  ReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useMemo } from "react";
+import { type ReactElement, useCallback, useMemo, useState } from "react";
 
 import { NodeCard } from "@/components/editor/node-card";
-import { edges as workflowEdges, initialNodes as workflowNodes } from "@/lib/workflow";
+import { canConnect } from "@/lib/workflow";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useUiStore } from "@/stores/ui-store";
 
+const nodeTypes = { afNode: NodeCard };
 // Cards read their content from the canvas store, by id.
-const initialNodes: Node[] = workflowNodes.map((n) => ({
-  id: n.id,
-  type: "afNode",
-  position: n.position,
-  data: {},
-  selected: n.id === "PLANNER_LM",
-}));
+const NO_DATA = {};
+const edgeId = ({ source, target }: WorkflowEdge): string => `${source}->${target}`;
+const lineStyle = (selected: boolean): React.CSSProperties => ({
+  stroke: selected ? "var(--af-amber)" : "var(--af-line-strong)",
+  strokeWidth: selected ? 2 : 1.5,
+});
 
-const initialEdges: Edge[] = workflowEdges.map((e) => ({
-  id: e.id,
-  source: e.source,
-  target: e.target,
-  type: "default",
-}));
-
-function Canvas(): React.ReactElement {
-  const nodeTypes = useMemo(() => ({ afNode: NodeCard }), []);
-  const [nodes, , onNodesChange] = useNodesState(initialNodes);
-  const [edges, , onEdgesChange] = useEdgesState(initialEdges);
-  const select = useCanvasStore((s) => s.select);
+/** Draws the graph in the canvas store, and turns gestures into changes to it. */
+export function FlowCanvas(): ReactElement {
+  const graphNodes = useCanvasStore((s) => s.nodes);
+  const graphEdges = useCanvasStore((s) => s.edges);
+  const selectedNodeId = useCanvasStore((s) => s.selectedNodeId);
   const showGrid = useUiStore((s) => s.showGrid);
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  // React Flow hides a node until it gets back the size it measured.
+  const [measured, setMeasured] = useState<Record<string, Node["measured"]>>({});
 
-  const onNodeClick = useCallback<NodeMouseHandler>((_, node) => select(node.id), [select]);
-
-  return (
-    <ReactFlow
-      nodes={nodes}
-      edges={edges}
-      nodeTypes={nodeTypes}
-      onNodesChange={onNodesChange}
-      onEdgesChange={onEdgesChange}
-      onNodeClick={onNodeClick}
-      onPaneClick={() => select(null)}
-      fitView
-      fitViewOptions={{ padding: 0.25, maxZoom: 1 }}
-      proOptions={{ hideAttribution: true }}
-      defaultEdgeOptions={{ type: "default", style: { stroke: "var(--af-line-strong)", strokeWidth: 1.5 } }}
-    >
-      {showGrid && <Background variant={BackgroundVariant.Lines} gap={32} color="var(--af-grid-line)" />}
-    </ReactFlow>
+  const nodes = useMemo<Node[]>(
+    () =>
+      graphNodes.map(({ id, position }) => ({
+        id,
+        type: "afNode",
+        position,
+        data: NO_DATA,
+        selected: id === selectedNodeId,
+        measured: measured[id],
+      })),
+    [graphNodes, selectedNodeId, measured],
   );
-}
+  const edges = useMemo<Edge[]>(
+    () =>
+      graphEdges.map((edge) => {
+        const id = edgeId(edge);
+        return {
+          ...edge,
+          id,
+          selected: id === selectedEdgeId,
+          style: lineStyle(id === selectedEdgeId),
+        };
+      }),
+    [graphEdges, selectedEdgeId],
+  );
 
-export function FlowCanvas(): React.ReactElement {
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    const canvas = useCanvasStore.getState();
+    for (const change of changes) {
+      switch (change.type) {
+        case "position":
+          if (change.position) canvas.moveNode(change.id, change.position);
+          break;
+        case "dimensions":
+          setMeasured((sizes) => ({ ...sizes, [change.id]: change.dimensions }));
+          break;
+        case "select":
+          if (change.selected) canvas.select(change.id);
+          else if (useCanvasStore.getState().selectedNodeId === change.id) canvas.select(null);
+          break;
+        case "remove":
+          canvas.removeNode(change.id);
+      }
+    }
+  }, []);
+
+  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+    const { edges: current, disconnect } = useCanvasStore.getState();
+    for (const change of changes) {
+      if (change.type === "select") {
+        setSelectedEdgeId((id) => (change.selected ? change.id : id === change.id ? null : id));
+      } else if (change.type === "remove") {
+        const edge = current.find((candidate) => edgeId(candidate) === change.id);
+        if (edge) disconnect(edge);
+      }
+    }
+  }, []);
+
   return (
-    <ReactFlowProvider>
-      <div className="h-full w-full bg-ink [&_.react-flow__node]:!cursor-pointer">
-        <Canvas />
-      </div>
-    </ReactFlowProvider>
+    <div className="h-full w-full bg-ink [&_.react-flow__node]:!cursor-pointer">
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={(edge) => useCanvasStore.getState().connect(edge)}
+        isValidConnection={(edge) => canConnect(useCanvasStore.getState(), edge)}
+        connectionLineStyle={lineStyle(true)}
+        connectionRadius={30}
+        deleteKeyCode={["Delete", "Backspace"]}
+        // The inspector shows one node, so only one can be selected.
+        selectionKeyCode={null}
+        multiSelectionKeyCode={null}
+        fitView
+        fitViewOptions={{ padding: 0.25, maxZoom: 1 }}
+        proOptions={{ hideAttribution: true }}
+      >
+        {showGrid && (
+          <Background variant={BackgroundVariant.Lines} gap={32} color="var(--af-grid-line)" />
+        )}
+      </ReactFlow>
+    </div>
   );
 }

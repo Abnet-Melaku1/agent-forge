@@ -2,8 +2,9 @@
 
 import { cn } from "@agentforge/ui/cn";
 import { Check, Settings } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useDismiss } from "@/lib/use-dismiss";
 import { useUiStore } from "@/stores/ui-store";
 
 /**
@@ -24,21 +25,8 @@ export function SettingsMenu(): React.ReactElement {
     document.documentElement.dataset.reduceMotion = String(reducedMotion);
   }, [reducedMotion]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent): void => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(rootRef, open, close);
 
   return (
     <div ref={rootRef} className="relative">

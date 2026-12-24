@@ -16,6 +16,12 @@ export type CreateWorkflowRequest = z.infer<typeof createWorkflowRequestSchema>;
 export const workflowResponseSchema = z.object({ id: z.uuid() });
 export type WorkflowResponse = z.infer<typeof workflowResponseSchema>;
 
+export const workflowDetailResponseSchema = workflowResponseSchema.extend({
+  name: z.string(),
+  draft: graphSchema,
+});
+export type WorkflowDetailResponse = z.infer<typeof workflowDetailResponseSchema>;
+
 export const publishResponseSchema = z.object({
   version_id: z.uuid(),
   order: z.array(z.string()),

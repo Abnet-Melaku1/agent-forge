@@ -5,6 +5,7 @@ import {
   type Graph,
   graphSchema,
   type PublishResponse,
+  type WorkflowDetailResponse,
   type WorkflowResponse,
 } from "@agentforge/schemas";
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
@@ -30,6 +31,26 @@ export class WorkflowsService {
   async create({ name, draft }: CreateWorkflowRequest): Promise<WorkflowResponse> {
     const id = crypto.randomUUID();
     await this.#db.insert(workflows).values({ id, name, draft });
+    return { id };
+  }
+
+  async get(id: string): Promise<WorkflowDetailResponse> {
+    const [workflow] = await this.#db
+      .select({ name: workflows.name, draft: workflows.draft })
+      .from(workflows)
+      .where(eq(workflows.id, id));
+    if (!workflow?.draft) throw new NotFoundException("workflow not found");
+    return { id, name: workflow.name, draft: workflow.draft };
+  }
+
+  /** Replaces the draft. Published versions keep their own copy. */
+  async update(id: string, { name, draft }: CreateWorkflowRequest): Promise<WorkflowResponse> {
+    const updated = await this.#db
+      .update(workflows)
+      .set({ name, draft })
+      .where(eq(workflows.id, id))
+      .returning({ id: workflows.id });
+    if (updated.length === 0) throw new NotFoundException("workflow not found");
     return { id };
   }
 

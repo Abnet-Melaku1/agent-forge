@@ -9,6 +9,8 @@ export const nodeSchema = z.object({
   role: nodeRoleSchema,
   // Validated against the node type's own schema by the registry, which fails closed.
   config: z.record(z.string(), z.json()).default({}),
+  /** Where the canvas shows the node. Execution ignores it. */
+  position: z.object({ x: z.number(), y: z.number() }).optional(),
   timeout_seconds: z.number().positive().nullable().default(null),
   retry_attempts: z.int().nonnegative().default(0),
   retry_backoff_factor: z.number().positive().default(2),

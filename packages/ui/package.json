@@ -10,6 +10,7 @@
     "./status-led": "./src/status-led.tsx",
     "./slider": "./src/slider.tsx",
     "./select": "./src/select.tsx",
+    "./input": "./src/input.tsx",
     "./textarea": "./src/textarea.tsx",
     "./panel": "./src/panel.tsx",
     "./cn": "./src/cn.ts"

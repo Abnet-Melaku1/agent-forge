@@ -1,7 +1,6 @@
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-const card = (page: Page, id: string): Locator =>
-  page.locator(".react-flow__node").filter({ hasText: id }).locator("[data-status]");
+import { card } from "./canvas.ts";
 
 /** Opens the editor and changes the question the workflow starts with. */
 async function openWith(page: Page, question: string): Promise<void> {

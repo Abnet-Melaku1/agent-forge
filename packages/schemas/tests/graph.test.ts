@@ -41,6 +41,13 @@ describe("graphSchema", () => {
     expect(graph.nodes[0]?.config).toEqual({ nested: { list: [1, null] } });
   });
 
+  it("keeps where a node was placed", () => {
+    // Positions are optional, because only the canvas needs them.
+    const node = { id: "a", type: "constant", role: "source", position: { x: 1.5, y: -2 } };
+    const graph = graphSchema.parse({ nodes: [node], edges: [] });
+    expect(graph.nodes[0]?.position).toEqual({ x: 1.5, y: -2 });
+  });
+
   it("rejects an edge without a target", () => {
     // Edges must name both endpoints.
     expect(graphSchema.safeParse({ nodes: [], edges: [{ source: "a" }] }).success).toBe(false);

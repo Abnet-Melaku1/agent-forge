@@ -7,13 +7,13 @@ import {
   GitBranch,
   HelpCircle,
   LogIn,
-  Plus,
   Share2,
   TerminalSquare,
   Wrench,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { NodeRole } from "@agentforge/schemas";
 
@@ -35,9 +35,12 @@ const items: RailItem[] = [
 export function LeftRail({
   active,
   bench = false,
+  newNode,
 }: {
   active?: NodeRole;
   bench?: boolean;
+  /** The button that adds nodes, where there is a canvas. */
+  newNode?: ReactNode;
 }): React.ReactElement {
   return (
     <nav className="flex w-16 shrink-0 flex-col items-center border-r border-line bg-topbar py-4">
@@ -72,13 +75,7 @@ export function LeftRail({
       </ul>
 
       <div className="mt-auto flex flex-col items-center gap-3 pt-4">
-        <button
-          type="button"
-          title="New node"
-          className="flex h-8 w-8 items-center justify-center border border-line-strong text-muted hover:border-amber hover:text-amber"
-        >
-          <Plus className="h-4 w-4" />
-        </button>
+        {newNode}
         <button type="button" title="Terminal" className="flex flex-col items-center gap-1 text-dim hover:text-muted">
           <TerminalSquare className="h-5 w-5" strokeWidth={1.5} />
           <span className="font-mono text-[10px] uppercase tracking-wider">Terminal</span>
