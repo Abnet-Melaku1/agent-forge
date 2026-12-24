@@ -42,6 +42,23 @@ describe("library store", () => {
     expect(body).toEqual({ name: "WORKFLOW_1", draft: { nodes: [], edges: [] } });
   });
 
+  it("removes a deleted workflow from the list", async () => {
+    // Without waiting for the next refresh.
+    vi.stubGlobal("localStorage", { getItem: () => null });
+    useLibraryStore.setState({ workflows: [summary] });
+    answer = () => Promise.resolve(Response.json({ id: summary.id }));
+    await state().remove(summary.id);
+    expect(state()).toMatchObject({ workflows: [], error: null });
+  });
+
+  it("keeps a workflow that could not be deleted", async () => {
+    // For example because it is running.
+    useLibraryStore.setState({ workflows: [summary] });
+    answer = () => Promise.resolve(Response.json({ detail: "in progress" }, { status: 409 }));
+    await state().remove(summary.id);
+    expect(state()).toMatchObject({ workflows: [summary], error: "in progress" });
+  });
+
   it("reports why a workflow could not be created", async () => {
     // There is nothing to open then.
     answer = () => Promise.reject(new TypeError("offline"));

@@ -1,7 +1,8 @@
 import type { WorkflowSummary } from "@agentforge/schemas";
 import { create } from "zustand";
 
-import { createWorkflow, listWorkflows } from "@/lib/api";
+import { createWorkflow, deleteWorkflow, listWorkflows } from "@/lib/api";
+import { useWorkflowStore } from "@/stores/workflow-store";
 
 /** Workflows stored by the backend. */
 interface LibraryState {
@@ -14,6 +15,8 @@ interface LibraryState {
   load: () => Promise<void>;
   /** Stores an empty workflow. Returns its id, or null if that failed. */
   create: () => Promise<string | null>;
+  /** Deletes a workflow with its history. */
+  remove: (id: string) => Promise<void>;
 }
 
 const messageOf = (error: unknown): string =>
@@ -38,6 +41,15 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     } catch (error) {
       set({ error: messageOf(error) });
       return null;
+    }
+  },
+  remove: async (id) => {
+    try {
+      await deleteWorkflow(id);
+      await useWorkflowStore.getState().close(id);
+      set({ error: null, workflows: get().workflows?.filter((other) => other.id !== id) ?? null });
+    } catch (error) {
+      set({ error: messageOf(error) });
     }
   },
 }));

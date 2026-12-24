@@ -278,6 +278,29 @@ describe("workflow store", () => {
     expect(requests).toEqual([]);
   });
 
+  it("forgets a deleted workflow", async () => {
+    // Otherwise the next edit would bring it back under a new id.
+    await workflow().load();
+    move(1);
+    await workflow().save();
+    move(2);
+    await workflow().close(ID);
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(sent()).toEqual(["POST /workflows"]);
+    await workflow().load();
+    expect(workflow()).toMatchObject({ id: null, status: "ready" });
+    expect(canvas().nodes).toEqual(sampleGraph.nodes);
+  });
+
+  it("keeps the open workflow when another one is deleted", async () => {
+    // Deleting happens on another page, where the open one is not visible.
+    await workflow().load();
+    await workflow().save();
+    await workflow().close(OTHER);
+    expect(workflow().id).toBe(ID);
+    expect(stored.get("agentforge.workflow")).toBe(ID);
+  });
+
   it("sends exactly what is on the canvas", async () => {
     // What is saved is what runs.
     await workflow().load();

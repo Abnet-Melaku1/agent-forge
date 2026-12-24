@@ -21,6 +21,8 @@ interface WorkflowState {
   rename: (name: string) => void;
   /** Stores the workflow unless it is stored already. Returns the workflow's id. */
   save: () => Promise<string>;
+  /** Closes a workflow that is about to be deleted, so that it is neither shown nor saved again. */
+  close: (id: string) => Promise<void>;
   reset: () => void;
 }
 
@@ -138,6 +140,16 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
       if (id && isStored()) return id;
       saving = store();
       return saving;
+    },
+
+    close: async (id) => {
+      if (get().id === id) {
+        clearTimeout(timer);
+        await saving?.catch(() => undefined);
+        useRunStore.getState().reset();
+        get().reset();
+      }
+      if (localStorage.getItem(STORAGE_KEY) === id) localStorage.removeItem(STORAGE_KEY);
     },
 
     reset: () => {

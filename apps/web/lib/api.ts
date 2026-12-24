@@ -38,6 +38,10 @@ export async function updateWorkflow(id: string, workflow: CreateWorkflowRequest
   await request("PUT", `/workflows/${id}`, workflowResponseSchema, workflow);
 }
 
+export async function deleteWorkflow(id: string): Promise<void> {
+  await request("DELETE", `/workflows/${id}`, workflowResponseSchema);
+}
+
 /** Freezes the saved draft as a version that can run. Returns the version's id. */
 export async function publishWorkflow(id: string): Promise<string> {
   const version = await request("POST", `/workflows/${id}/versions`, publishResponseSchema);
@@ -56,7 +60,7 @@ export const runStreamUrl = (runId: string): string =>
   `${API_URL.replace(/^http/, "ws")}/runs/${runId}/events`;
 
 async function request<T>(
-  method: "GET" | "POST" | "PUT",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   schema: z.ZodType<T>,
   body?: unknown,
