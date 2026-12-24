@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { runEventSchema } from "./events.ts";
-import { graphSchema } from "./graph.ts";
+import { graphSchema, nodeRoleSchema } from "./graph.ts";
 import { nodeStatusSchema, runStatusSchema } from "./run.ts";
 
 export const validateResponseSchema = z.object({ order: z.array(z.string()) });
@@ -21,6 +21,22 @@ export const workflowDetailResponseSchema = workflowResponseSchema.extend({
   draft: graphSchema,
 });
 export type WorkflowDetailResponse = z.infer<typeof workflowDetailResponseSchema>;
+
+export const workflowSummarySchema = workflowResponseSchema.extend({
+  name: z.string(),
+  created_at: z.iso.datetime(),
+  /** How many nodes of each role the draft has. Absent roles have none. */
+  node_counts: z.partialRecord(nodeRoleSchema, z.int()),
+  run_count: z.int(),
+  /** Cost of all its runs. */
+  cost_cents: z.number(),
+  last_run: z.object({ status: runStatusSchema, created_at: z.iso.datetime() }).nullable(),
+});
+export type WorkflowSummary = z.infer<typeof workflowSummarySchema>;
+
+/** Newest first. */
+export const listWorkflowsResponseSchema = z.object({ workflows: z.array(workflowSummarySchema) });
+export type ListWorkflowsResponse = z.infer<typeof listWorkflowsResponseSchema>;
 
 export const publishResponseSchema = z.object({
   version_id: z.uuid(),
