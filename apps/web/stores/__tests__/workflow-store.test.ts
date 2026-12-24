@@ -13,7 +13,7 @@ const move = (x: number): void => canvas().moveNode("USER_QUERY", { x, y: 0 });
 interface Request {
   method: string;
   path: string;
-  body?: { draft: { nodes: { position?: { x: number } }[] } };
+  body?: { name: string; draft: { nodes: { position?: { x: number } }[] } };
 }
 const requests: Request[] = [];
 const sent = (): string[] => requests.map(({ method, path }) => `${method} ${path}`);
@@ -256,6 +256,26 @@ describe("workflow store", () => {
     release();
     await slow;
     expect(workflow()).toMatchObject({ id: OTHER, name: OTHER, status: "ready" });
+  });
+
+  it("saves a new name", async () => {
+    // Several workflows can only be told apart by their names.
+    await workflow().load();
+    workflow().rename("  My flow ");
+    expect(workflow()).toMatchObject({ name: "My flow", saveState: "unsaved" });
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(requests.map(({ body }) => body?.name)).toEqual(["My flow"]);
+    expect(workflow().saveState).toBe("saved");
+  });
+
+  it("keeps the old name when the new one is blank", async () => {
+    // The backend refuses workflows without a name.
+    await workflow().load();
+    const { name } = workflow();
+    workflow().rename("   ");
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+    expect(workflow().name).toBe(name);
+    expect(requests).toEqual([]);
   });
 
   it("sends exactly what is on the canvas", async () => {

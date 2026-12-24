@@ -17,7 +17,9 @@ interface WorkflowState {
   error: string | null;
   /** Opens a workflow. Without an id, the one last edited in this browser, or the sample. */
   load: (id?: string | null) => Promise<void>;
-  /** Stores the graph unless it is stored already. Returns the workflow's id. */
+  /** Does nothing if the name is blank. */
+  rename: (name: string) => void;
+  /** Stores the workflow unless it is stored already. Returns the workflow's id. */
   save: () => Promise<string>;
   reset: () => void;
 }
@@ -32,27 +34,31 @@ const EMPTY = {
   error: null,
 } as const;
 
-/** The graph the backend has, or the untouched sample. */
-let stored: CanvasGraph = sampleGraph;
+/** What the backend has, or the untouched sample. */
+let stored: CanvasGraph & { name: string } = { ...sampleGraph, name: WORKFLOW_NAME };
 let saving: Promise<string> | null = null;
 /** Counts calls to `load`, so that a late answer cannot replace a newer one. */
 let opening = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const isStored = ({ nodes, edges }: CanvasGraph): boolean =>
-  nodes === stored.nodes && edges === stored.edges;
+const isStored = (): boolean => {
+  const { nodes, edges } = useCanvasStore.getState();
+  const { name } = useWorkflowStore.getState();
+  return nodes === stored.nodes && edges === stored.edges && name === stored.name;
+};
 const isMissing = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 export const useWorkflowStore = create<WorkflowState>((set, get) => {
-  const show = (graph: CanvasGraph): void => {
-    stored = graph;
+  const show = (graph: CanvasGraph, name: string): void => {
+    stored = { ...graph, name };
+    set({ name });
     useCanvasStore.getState().load(graph);
   };
 
-  const write = async (graph: CanvasGraph): Promise<string> => {
-    const { id, name } = get();
+  const write = async (graph: CanvasGraph, name: string): Promise<string> => {
+    const { id } = get();
     const workflow = { name, draft: toGraph(graph) };
     if (id) {
       try {
@@ -65,14 +71,15 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
     return createWorkflow(workflow);
   };
 
-  const store = async (graph: CanvasGraph): Promise<string> => {
+  const store = async (): Promise<string> => {
+    const { nodes, edges } = useCanvasStore.getState();
+    const { name } = get();
     set({ saveState: "saving" });
     try {
-      const id = await write(graph);
-      stored = graph;
+      const id = await write({ nodes, edges }, name);
+      stored = { nodes, edges, name };
       localStorage.setItem(STORAGE_KEY, id);
-      const current = isStored(useCanvasStore.getState());
-      set({ id, saveState: current ? "saved" : "unsaved", error: null });
+      set({ id, saveState: isStored() ? "saved" : "unsaved", error: null });
       return id;
     } catch (error) {
       set({ saveState: "failed", error: messageOf(error) });
@@ -101,29 +108,35 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
         const found = id ? await getWorkflow(id) : null;
         if (call !== opening) return;
         useRunStore.getState().reset();
-        show(found ? fromGraph(found.draft) : sampleGraph);
         if (found) {
+          show(fromGraph(found.draft), found.name);
           localStorage.setItem(STORAGE_KEY, found.id);
-          set({ id: found.id, name: found.name, saveState: "saved" });
-        }
+          set({ id: found.id, saveState: "saved" });
+        } else show(sampleGraph, WORKFLOW_NAME);
         set({ status: "ready" });
       } catch (error) {
         if (call !== opening) return;
         if (!requested && isMissing(error)) {
-          show(sampleGraph);
+          show(sampleGraph, WORKFLOW_NAME);
           set({ status: "ready" });
         } else set({ status: "failed", error: messageOf(error) });
       }
+    },
+
+    rename: (text) => {
+      const name = text.trim();
+      if (get().status !== "ready" || !name || name === get().name) return;
+      set({ name });
+      scheduleSave();
     },
 
     save: async () => {
       clearTimeout(timer);
       // One at a time, so that an older graph never overwrites a newer one.
       while (saving) await saving.catch(() => undefined);
-      const { nodes, edges } = useCanvasStore.getState();
       const { id } = get();
-      if (id && isStored({ nodes, edges })) return id;
-      saving = store({ nodes, edges });
+      if (id && isStored()) return id;
+      saving = store();
       return saving;
     },
 
@@ -132,14 +145,13 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
       opening += 1;
       saving = null;
       set(EMPTY);
-      show(sampleGraph);
+      show(sampleGraph, WORKFLOW_NAME);
     },
   };
 });
 
-useCanvasStore.subscribe((graph, previous) => {
-  if (graph.nodes === previous.nodes && graph.edges === previous.edges) return;
-  if (useWorkflowStore.getState().status !== "ready" || isStored(graph)) return;
+/** Saves once edits pause. */
+function scheduleSave(): void {
   useWorkflowStore.setState({ saveState: "unsaved" });
   clearTimeout(timer);
   // A failure is shown by the save state, and the next edit tries again.
@@ -149,4 +161,9 @@ useCanvasStore.subscribe((graph, previous) => {
       .save()
       .catch(() => undefined);
   }, AUTOSAVE_MS);
+}
+
+useCanvasStore.subscribe((graph, previous) => {
+  if (graph.nodes === previous.nodes && graph.edges === previous.edges) return;
+  if (useWorkflowStore.getState().status === "ready" && !isStored()) scheduleSave();
 });

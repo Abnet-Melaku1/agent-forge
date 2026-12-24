@@ -94,18 +94,34 @@ export function TopNav({ active }: { active: string }): React.ReactElement {
 /** Mono run-context strip shown in the Editor top bar. */
 export function RunContext({
   name,
+  onRename,
   tokens,
   cost,
   latency,
 }: {
   name: string;
+  onRename: (name: string) => void;
   tokens: string;
   cost: string;
   latency: string;
 }): React.ReactElement {
   return (
     <div className="hidden items-center gap-4 font-mono text-xs lg:flex">
-      <span className="text-fg">{name}</span>
+      <input
+        // Starts over when another workflow is opened.
+        key={name}
+        aria-label="Workflow name"
+        defaultValue={name}
+        maxLength={255}
+        onBlur={(event) => {
+          onRename(event.target.value);
+          if (!event.target.value.trim()) event.target.value = name;
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }}
+        className="w-[24ch] truncate border border-transparent bg-transparent px-1.5 py-1 text-fg hover:border-line focus-visible:border-amber focus-visible:outline-none"
+      />
       <span className="text-dim">|</span>
       <Metric label="TOKENS" value={tokens} />
       <Metric label="COST" value={cost} />

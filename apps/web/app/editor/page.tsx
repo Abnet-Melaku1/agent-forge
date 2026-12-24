@@ -41,6 +41,7 @@ function Editor(): React.ReactElement {
   const status = useWorkflowStore((s) => s.status);
   const load = useWorkflowStore((s) => s.load);
   const save = useWorkflowStore((s) => s.save);
+  const rename = useWorkflowStore((s) => s.rename);
   useEffect(() => void load(workflowId), [load, workflowId]);
   useEffect(() => {
     // Leaving within a moment of an edit, or while saving fails, would lose it.
@@ -64,6 +65,7 @@ function Editor(): React.ReactElement {
             <>
               <RunContext
                 name={name}
+                onRename={rename}
                 tokens={totals.tokens.toLocaleString("en-US")}
                 cost={formatCents(totals.costCents)}
                 latency={`${totals.latencyMs}ms`}
