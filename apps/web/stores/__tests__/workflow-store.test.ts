@@ -309,3 +309,81 @@ describe("workflow store", () => {
     expect(requests[0]?.body?.draft).toEqual(toGraph(canvas()));
   });
 });
+
+describe("undo and saving", () => {
+  const settle = () => vi.advanceTimersByTimeAsync(AUTOSAVE_MS);
+  const lastX = (): number | undefined => requests.at(-1)?.body?.draft.nodes[0]?.position?.x;
+
+  it("stores nothing when everything is undone", async () => {
+    // The untouched sample is not stored, so there is nothing to save or warn about.
+    await workflow().load();
+    move(1);
+    canvas().undo();
+    expect(workflow().saveState).toBeNull();
+    await settle();
+    expect(requests).toEqual([]);
+  });
+
+  it("is saved again as soon as the stored graph is back", async () => {
+    // Otherwise it would say "Saving..." and warn on leaving, for ever.
+    await workflow().load();
+    move(1);
+    await settle();
+    canvas().removeNode("CRITIC_LM");
+    canvas().undo();
+    expect(workflow().saveState).toBe("saved");
+    await settle();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("saves an undo made while the undone change is being saved", async () => {
+    // The backend would keep the undone change.
+    await workflow().load();
+    move(1);
+    await settle();
+    let release = (): void => undefined;
+    answer = () =>
+      new Promise((resolve) => {
+        release = () => resolve(Response.json({ id: ID }));
+      });
+    await vi.advanceTimersByTimeAsync(1000);
+    move(2);
+    await settle();
+    expect(lastX()).toBe(2);
+    canvas().undo();
+    expect(workflow().saveState).not.toBe("saved");
+    answer = () => Response.json({ id: ID });
+    release();
+    await settle();
+    expect(lastX()).toBe(1);
+    expect(workflow().saveState).toBe("saved");
+  });
+
+  it("saves an undo after a save that failed", async () => {
+    // The failed request may have been stored without its answer arriving.
+    await workflow().load();
+    move(1);
+    await settle();
+    await vi.advanceTimersByTimeAsync(1000);
+    answer = () => Promise.reject(new TypeError("offline"));
+    move(2);
+    await settle();
+    expect(workflow().saveState).toBe("failed");
+    answer = () => Response.json({ id: ID });
+    canvas().undo();
+    await settle();
+    expect(lastX()).toBe(1);
+    expect(workflow().saveState).toBe("saved");
+  });
+
+  it("settles when a new name is changed back", async () => {
+    // Regression: it kept saying "Saving...".
+    await workflow().load();
+    await workflow().save();
+    const { name } = workflow();
+    workflow().rename("OTHER");
+    workflow().rename(name);
+    await settle();
+    expect(workflow().saveState).toBe("saved");
+  });
+});

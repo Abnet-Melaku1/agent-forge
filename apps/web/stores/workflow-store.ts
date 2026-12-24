@@ -36,8 +36,8 @@ const EMPTY = {
   error: null,
 } as const;
 
-/** What the backend has, or the untouched sample. */
-let stored: CanvasGraph & { name: string } = { ...sampleGraph, name: WORKFLOW_NAME };
+/** What the backend has, or the untouched sample. Null if a failed save left that unclear. */
+let stored: (CanvasGraph & { name: string }) | null = { ...sampleGraph, name: WORKFLOW_NAME };
 let saving: Promise<string> | null = null;
 /** Counts calls to `load`, so that a late answer cannot replace a newer one. */
 let opening = 0;
@@ -46,7 +46,7 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 const isStored = (): boolean => {
   const { nodes, edges } = useCanvasStore.getState();
   const { name } = useWorkflowStore.getState();
-  return nodes === stored.nodes && edges === stored.edges && name === stored.name;
+  return nodes === stored?.nodes && edges === stored.edges && name === stored.name;
 };
 const isMissing = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
 const messageOf = (error: unknown): string =>
@@ -84,6 +84,8 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
       set({ id, saveState: isStored() ? "saved" : "unsaved", error: null });
       return id;
     } catch (error) {
+      // The backend may have stored the change even though its answer was lost.
+      if (get().id) stored = null;
       set({ saveState: "failed", error: messageOf(error) });
       throw error;
     } finally {
@@ -137,7 +139,10 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
       // One at a time, so that an older graph never overwrites a newer one.
       while (saving) await saving.catch(() => undefined);
       const { id } = get();
-      if (id && isStored()) return id;
+      if (id && isStored()) {
+        set({ saveState: "saved", error: null });
+        return id;
+      }
       saving = store();
       return saving;
     },
@@ -177,5 +182,14 @@ function scheduleSave(): void {
 
 useCanvasStore.subscribe((graph, previous) => {
   if (graph.nodes === previous.nodes && graph.edges === previous.edges) return;
-  if (useWorkflowStore.getState().status === "ready" && !isStored()) scheduleSave();
+  const { id, status } = useWorkflowStore.getState();
+  if (status !== "ready") return;
+  // A save under way is about to replace what is stored.
+  if (saving || !isStored()) {
+    scheduleSave();
+    return;
+  }
+  // Undo led back to what is stored.
+  clearTimeout(timer);
+  useWorkflowStore.setState({ saveState: id ? "saved" : null, error: null });
 });
