@@ -186,6 +186,16 @@ describe("undo", () => {
     expect(state().nodes).toBe(sampleGraph.nodes);
   });
 
+  it("does not count what changes nothing as a step", () => {
+    // Undo would seem broken: releasing a dragged node reports its position again.
+    const position = find("USER_QUERY")?.position;
+    if (!position) throw new Error("the sample changed");
+    state().moveNode("USER_QUERY", { ...position });
+    state().disconnect({ source: "CRITIC_LM", target: "USER_QUERY" });
+    state().removeNode("MISSING");
+    expect(state().past).toEqual([]);
+  });
+
   it("starts over with another graph and forgets the oldest steps", () => {
     // Undo must not bring back another workflow or grow without end.
     for (let x = 0; x < UNDO_LIMIT + 5; x += 1) {

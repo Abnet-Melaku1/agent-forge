@@ -99,11 +99,14 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
         { nodes: get().nodes.map((other) => (other.id === node.id ? node : other)) },
         `edit ${node.id}`,
       ),
-    moveNode: (nodeId, position) =>
+    moveNode: (nodeId, position) => {
+      const current = get().nodes.find((node) => node.id === nodeId)?.position;
+      if (!current || (current.x === position.x && current.y === position.y)) return;
       change(
         { nodes: get().nodes.map((node) => (node.id === nodeId ? { ...node, position } : node)) },
         `move ${nodeId}`,
-      ),
+      );
+    },
     renameNode: (nodeId, newId) => {
       const { nodes, edges, selectedNodeId } = get();
       if (newId === nodeId) return null;
@@ -128,9 +131,10 @@ export const useCanvasStore = create<CanvasState>((set, get) => {
       const { edges } = get();
       if (canConnect(get(), { source, target })) change({ edges: [...edges, { source, target }] });
     },
-    disconnect: ({ source, target }) =>
-      change({
-        edges: get().edges.filter((edge) => edge.source !== source || edge.target !== target),
-      }),
+    disconnect: ({ source, target }) => {
+      const { edges } = get();
+      const kept = edges.filter((edge) => edge.source !== source || edge.target !== target);
+      if (kept.length < edges.length) change({ edges: kept });
+    },
   };
 });
