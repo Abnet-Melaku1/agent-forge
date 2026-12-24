@@ -3,6 +3,7 @@ import { create } from "zustand";
 import { ApiError, createWorkflow, getWorkflow, updateWorkflow } from "@/lib/api";
 import { type CanvasGraph, fromGraph, sampleGraph, toGraph, WORKFLOW_NAME } from "@/lib/workflow";
 import { useCanvasStore } from "@/stores/canvas-store";
+import { useRunStore } from "@/stores/run-store";
 
 /** The workflow as the backend stores it. The canvas store holds the graph being edited. */
 interface WorkflowState {
@@ -14,8 +15,8 @@ interface WorkflowState {
   saveState: "unsaved" | "saving" | "saved" | "failed" | null;
   /** Why loading or saving failed. */
   error: string | null;
-  /** Opens the workflow last edited in this browser, or the sample. */
-  load: () => Promise<void>;
+  /** Opens a workflow. Without an id, the one last edited in this browser, or the sample. */
+  load: (id?: string | null) => Promise<void>;
   /** Stores the graph unless it is stored already. Returns the workflow's id. */
   save: () => Promise<string>;
   reset: () => void;
@@ -34,6 +35,8 @@ const EMPTY = {
 /** The graph the backend has, or the untouched sample. */
 let stored: CanvasGraph = sampleGraph;
 let saving: Promise<string> | null = null;
+/** Counts calls to `load`, so that a late answer cannot replace a newer one. */
+let opening = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 const isStored = ({ nodes, edges }: CanvasGraph): boolean =>
@@ -82,25 +85,34 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
   return {
     ...EMPTY,
 
-    load: async () => {
-      const { status } = get();
-      if (status === "loading" || status === "ready") return;
+    load: async (requested) => {
+      const { id: open, status, saveState } = get();
+      const isOpen = status === "ready" || saveState !== null;
+      opening += 1;
+      if (isOpen && (!requested || requested === open)) {
+        set({ status: "ready" });
+        return;
+      }
+      const call = opening;
+      const id = requested ?? localStorage.getItem(STORAGE_KEY);
       set({ status: "loading", error: null });
-      const id = localStorage.getItem(STORAGE_KEY);
       try {
-        if (id) {
-          const { name, draft } = await getWorkflow(id);
-          show(fromGraph(draft));
-          set({ id, name, saveState: "saved" });
-        } else show(sampleGraph);
+        if (saveState && saveState !== "saved") await get().save();
+        const found = id ? await getWorkflow(id) : null;
+        if (call !== opening) return;
+        useRunStore.getState().reset();
+        show(found ? fromGraph(found.draft) : sampleGraph);
+        if (found) {
+          localStorage.setItem(STORAGE_KEY, found.id);
+          set({ id: found.id, name: found.name, saveState: "saved" });
+        }
         set({ status: "ready" });
       } catch (error) {
-        if (!isMissing(error)) {
-          set({ status: "failed", error: messageOf(error) });
-          return;
-        }
-        show(sampleGraph);
-        set({ status: "ready" });
+        if (call !== opening) return;
+        if (!requested && isMissing(error)) {
+          show(sampleGraph);
+          set({ status: "ready" });
+        } else set({ status: "failed", error: messageOf(error) });
       }
     },
 
@@ -117,6 +129,7 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => {
 
     reset: () => {
       clearTimeout(timer);
+      opening += 1;
       saving = null;
       set(EMPTY);
       show(sampleGraph);

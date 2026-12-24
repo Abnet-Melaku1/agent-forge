@@ -5,6 +5,7 @@ import { useCanvasStore } from "@/stores/canvas-store";
 import { AUTOSAVE_MS, useWorkflowStore } from "@/stores/workflow-store";
 
 const ID = "0b0f8e5e-6d53-4c7e-9a43-6f1c3a1f0001";
+const OTHER = "0b0f8e5e-6d53-4c7e-9a43-6f1c3a1f0002";
 const canvas = () => useCanvasStore.getState();
 const workflow = () => useWorkflowStore.getState();
 const move = (x: number): void => canvas().moveNode("USER_QUERY", { x, y: 0 });
@@ -191,6 +192,70 @@ describe("workflow store", () => {
     expect(sent()).toEqual(["POST /workflows", `PUT /workflows/${ID}`]);
     expect(requests[1]?.body?.draft.nodes[0]?.position?.x).toBe(2);
     expect(workflow().saveState).toBe("saved");
+  });
+
+  it("opens the workflow it is asked for", async () => {
+    // Links from the library lead to a particular workflow, whatever was edited last.
+    stored.set("agentforge.workflow", ID);
+    answer = () => Response.json({ id: OTHER, name: "other", draft: { nodes: [], edges: [] } });
+    await workflow().load(OTHER);
+    expect(sent()).toEqual([`GET /workflows/${OTHER}`]);
+    expect(workflow()).toMatchObject({ id: OTHER, name: "other", status: "ready" });
+    expect(stored.get("agentforge.workflow")).toBe(OTHER);
+    // Coming back without a link keeps what is open.
+    await workflow().load();
+    expect(requests).toHaveLength(1);
+  });
+
+  it("saves pending edits before opening another workflow", async () => {
+    // They would be lost with the canvas that holds them.
+    await workflow().load();
+    move(9);
+    answer = ({ method }) =>
+      method === "GET"
+        ? Response.json({ id: OTHER, name: "other", draft: { nodes: [], edges: [] } })
+        : Response.json({ id: ID });
+    await workflow().load(OTHER);
+    expect(sent()).toEqual(["POST /workflows", `GET /workflows/${OTHER}`]);
+    expect(requests[0]?.body?.draft.nodes[0]?.position?.x).toBe(9);
+  });
+
+  it("keeps the canvas when pending edits cannot be saved", async () => {
+    // The user can go back to the workflow and still has everything.
+    await workflow().load();
+    await workflow().save();
+    move(9);
+    answer = () => Promise.reject(new TypeError("offline"));
+    await workflow().load(OTHER);
+    expect(workflow().status).toBe("failed");
+    await workflow().load(ID);
+    expect(workflow()).toMatchObject({ status: "ready", id: ID });
+    expect(canvas().nodes[0]?.position.x).toBe(9);
+  });
+
+  it("does not show the sample for a link that leads nowhere", async () => {
+    // Someone following a dead link has to know that it is dead.
+    answer = () => Response.json({ detail: "workflow not found" }, { status: 404 });
+    await workflow().load(OTHER);
+    expect(workflow()).toMatchObject({ status: "failed", error: "workflow not found" });
+  });
+
+  it("shows the workflow asked for last, however slow the first one is", async () => {
+    // Answers can arrive in any order.
+    let release = (): void => undefined;
+    const reply = (id: string): Response =>
+      Response.json({ id, name: id, draft: { nodes: [], edges: [] } });
+    answer = ({ path }) =>
+      path.endsWith(ID)
+        ? new Promise((resolve) => {
+            release = () => resolve(reply(ID));
+          })
+        : reply(OTHER);
+    const slow = workflow().load(ID);
+    await workflow().load(OTHER);
+    release();
+    await slow;
+    expect(workflow()).toMatchObject({ id: OTHER, name: OTHER, status: "ready" });
   });
 
   it("sends exactly what is on the canvas", async () => {

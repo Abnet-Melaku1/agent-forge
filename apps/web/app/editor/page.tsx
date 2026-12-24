@@ -2,7 +2,8 @@
 
 import { Button } from "@agentforge/ui/button";
 import { ReactFlowProvider } from "@xyflow/react";
-import { useEffect } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 
 import { ExecutionLog } from "@/components/editor/execution-log";
 import { FlowCanvas } from "@/components/editor/flow-canvas";
@@ -15,7 +16,18 @@ import { formatCents } from "@/lib/format";
 import { useRunStore } from "@/stores/run-store";
 import { useWorkflowStore } from "@/stores/workflow-store";
 
+/** Opens `?workflow=<id>`, or else the workflow last edited. */
 export default function EditorPage(): React.ReactElement {
+  // Next.js requires this around components that read the address.
+  return (
+    <Suspense>
+      <Editor />
+    </Suspense>
+  );
+}
+
+function Editor(): React.ReactElement {
+  const workflowId = useSearchParams().get("workflow");
   const startRun = useRunStore((s) => s.startRun);
   const cancelRun = useRunStore((s) => s.cancelRun);
   const runId = useRunStore((s) => s.runId);
@@ -29,7 +41,7 @@ export default function EditorPage(): React.ReactElement {
   const status = useWorkflowStore((s) => s.status);
   const load = useWorkflowStore((s) => s.load);
   const save = useWorkflowStore((s) => s.save);
-  useEffect(() => void load(), [load]);
+  useEffect(() => void load(workflowId), [load, workflowId]);
   useEffect(() => {
     // Leaving within a moment of an edit, or while saving fails, would lose it.
     const warn = (event: BeforeUnloadEvent): void => {
@@ -64,7 +76,7 @@ export default function EditorPage(): React.ReactElement {
           <LeftRail active="agent" newNode={<NodePalette />} />
           <div className="flex flex-1 flex-col overflow-hidden">
             <div className="flex-1 overflow-hidden">
-              {status === "ready" ? <FlowCanvas /> : <LoadStatus />}
+              {status === "ready" ? <FlowCanvas /> : <LoadStatus workflowId={workflowId} />}
             </div>
             <ExecutionLog />
           </div>
@@ -75,7 +87,7 @@ export default function EditorPage(): React.ReactElement {
   );
 }
 
-function LoadStatus(): React.ReactElement {
+function LoadStatus({ workflowId }: { workflowId: string | null }): React.ReactElement {
   const status = useWorkflowStore((s) => s.status);
   const error = useWorkflowStore((s) => s.error);
   const load = useWorkflowStore((s) => s.load);
@@ -84,7 +96,7 @@ function LoadStatus(): React.ReactElement {
       {status === "failed" ? (
         <>
           <p className="font-mono text-xs text-error">Could not open the workflow. {error}</p>
-          <Button onClick={() => void load()}>Try again</Button>
+          <Button onClick={() => void load(workflowId)}>Try again</Button>
         </>
       ) : (
         <p className="font-mono text-xs uppercase tracking-wider text-dim">Loading workflow...</p>
