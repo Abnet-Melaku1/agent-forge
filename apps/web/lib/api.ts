@@ -1,11 +1,13 @@
 import {
   type CreateWorkflowRequest,
   errorResponseSchema,
+  listWorkflowsResponseSchema,
   publishResponseSchema,
   runResponseSchema,
   type WorkflowDetailResponse,
   workflowDetailResponseSchema,
   workflowResponseSchema,
+  type WorkflowSummary,
 } from "@agentforge/schemas";
 import type { z } from "zod";
 
@@ -19,6 +21,10 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+}
+
+export async function listWorkflows(): Promise<WorkflowSummary[]> {
+  return (await request("GET", "/workflows", listWorkflowsResponseSchema)).workflows;
 }
 
 export const getWorkflow = (id: string): Promise<WorkflowDetailResponse> =>
