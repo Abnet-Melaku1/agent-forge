@@ -47,7 +47,7 @@ export const workflowVersions = pgTable(
     id: primaryId,
     workflowId: uuid("workflow_id")
       .notNull()
-      .references(() => workflows.id),
+      .references(() => workflows.id, { onDelete: "cascade" }),
     version: integer("version").notNull(),
     graph: json("graph").$type<Graph>().notNull(),
     createdAt,
@@ -62,7 +62,7 @@ export const runs = pgTable(
     id: primaryId,
     workflowVersionId: uuid("workflow_version_id")
       .notNull()
-      .references(() => workflowVersions.id),
+      .references(() => workflowVersions.id, { onDelete: "cascade" }),
     status: varchar("status", { length: 32 }).$type<RunStatus>().notNull(),
     ...usage,
     createdAt,
@@ -73,6 +73,7 @@ export const runs = pgTable(
   },
   // Workers regularly look for unfinished runs, which are few among many.
   (table) => [
+    index("ix_run_version").on(table.workflowVersionId),
     index("ix_run_unfinished")
       .on(table.createdAt)
       .where(sql`${table.status} in ('queued', 'running')`),
@@ -85,7 +86,7 @@ export const nodeExecutions = pgTable(
     id: primaryId,
     runId: uuid("run_id")
       .notNull()
-      .references(() => runs.id),
+      .references(() => runs.id, { onDelete: "cascade" }),
     nodeId: varchar("node_id", { length: 255 }).notNull(),
     status: varchar("status", { length: 32 }).$type<NodeStatus>().notNull(),
     input: json("input").$type<JsonValue>(),

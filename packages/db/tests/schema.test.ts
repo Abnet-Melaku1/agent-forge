@@ -79,6 +79,21 @@ describe("runs", () => {
   });
 });
 
+describe("workflows", () => {
+  it("take their versions, runs, and executions with them when deleted", async () => {
+    // Nothing may be left behind that can no longer be reached.
+    const runId = await seedRun();
+    await test.db.insert(nodeExecutions).values({ runId, nodeId: "a", status: "succeeded" });
+    await seedVersion();
+    const [oldest] = await test.db.select().from(workflows).orderBy(asc(workflows.createdAt));
+    await test.db.delete(workflows).where(eq(workflows.id, oldest?.id ?? ""));
+    expect(await test.db.$count(workflows)).toBe(1);
+    expect(await test.db.$count(workflowVersions)).toBe(1);
+    expect(await test.db.$count(runs)).toBe(0);
+    expect(await test.db.$count(nodeExecutions)).toBe(0);
+  });
+});
+
 describe("workflow versions", () => {
   it("rejects a repeated version number within a workflow", async () => {
     // Two concurrent publishes cannot both become the same version.
