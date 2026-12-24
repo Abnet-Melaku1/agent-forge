@@ -2,6 +2,7 @@
 
 /** Cents → `$0.12` for the run-context header, or `$0.0012` when it would round to nothing. */
 export function formatCents(cents: number): string {
+  if (cents > 0 && cents < 0.01) return "<$0.0001";
   return `$${(cents / 100).toFixed(cents > 0 && cents < 1 ? 4 : 2)}`;
 }
 

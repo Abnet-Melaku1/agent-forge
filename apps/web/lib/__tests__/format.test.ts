@@ -12,6 +12,8 @@ describe("formatCents", () => {
   it("shows costs below a cent", () => {
     // a typical run costs less than a cent and must not look free
     expect(formatCents(0.12)).toBe("$0.0012");
+    // Regression: a short run of the cheapest model showed as $0.0000.
+    expect(formatCents(0.00102)).toBe("<$0.0001");
   });
 });
 
