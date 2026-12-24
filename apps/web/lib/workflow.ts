@@ -42,6 +42,9 @@ const RELIABILITY = { timeout_seconds: null, retry_attempts: 0, retry_backoff_fa
 
 export const WORKFLOW_NAME = "CORE_ORCHESTRATOR_V2";
 
+/** The cheapest Claude model. Better ones are one click away in the inspector. */
+const DEFAULT_MODEL = "claude-haiku-5-5";
+
 const PLANNER_PROMPT = `You are a highly analytical orchestrator.
 Your task is to decompose user queries into a set of sequential search steps.
 
@@ -65,11 +68,11 @@ const sampleNodes: CanvasNode[] = [
     role: "agent",
     type: "agent",
     config: {
-      provider: "openai",
-      model: "gpt-4o",
+      provider: "anthropic",
+      model: DEFAULT_MODEL,
       system_prompt: PLANNER_PROMPT,
       max_tokens: 1024,
-      temperature: 0.7,
+      effort: "low",
     },
   },
   {
@@ -88,11 +91,11 @@ const sampleNodes: CanvasNode[] = [
     type: "agent",
     config: {
       provider: "anthropic",
-      model: "claude-sonnet-5",
+      model: DEFAULT_MODEL,
       system_prompt:
         "Verification agent. Cross-check the plan against the retrieved sources and flag low-confidence claims.",
-      max_tokens: 4096,
-      effort: null,
+      max_tokens: 1024,
+      effort: "low",
     },
   },
 ];
@@ -127,8 +130,6 @@ export interface NodeKind {
   prefix: string;
   create: () => TypedConfig;
 }
-
-const DEFAULT_MODEL = "claude-sonnet-5-6";
 
 export const NODE_KINDS: readonly NodeKind[] = [
   {

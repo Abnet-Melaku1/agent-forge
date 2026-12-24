@@ -57,7 +57,12 @@ describe("workflow", () => {
 
   it("describes a node by its settings", () => {
     // The card must not keep naming a model that is no longer selected.
-    expect(initialNodes.map(subtitle)).toEqual(["constant", "gpt-4o", "search", "claude-sonnet-5"]);
+    expect(initialNodes.map(subtitle)).toEqual([
+      "constant",
+      "claude-haiku-5-5",
+      "search",
+      "claude-haiku-5-5",
+    ]);
   });
 
   it.each(NODE_KINDS)("can save and reopen a new $label node", (kind) => {

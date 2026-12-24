@@ -12,6 +12,9 @@ async function openWith(page: Page, question: string): Promise<void> {
 test("runs the edited workflow and shows its progress and totals", async ({ page }, testInfo) => {
   // The whole path: canvas, API, queue, worker, event stream, canvas.
   await openWith(page, "What is a DAG?");
+  await card(page, "PLANNER_LM").click();
+  await page.getByLabel("Model_ID").click();
+  await page.getByRole("option", { name: "gpt-4o", exact: true }).click();
   await card(page, "CRITIC_LM").click();
   await page.getByLabel("Model_ID").click();
   await page.getByRole("option", { name: "claude-opus-5-6" }).click();
