@@ -21,7 +21,7 @@ interface WorkflowState {
   rename: (name: string) => void;
   /** Stores the workflow unless it is stored already. Returns the workflow's id. */
   save: () => Promise<string>;
-  /** Closes a workflow that is about to be deleted, so that it is neither shown nor saved again. */
+  /** Closes a deleted workflow, so that it is neither shown nor saved again. */
   close: (id: string) => Promise<void>;
   reset: () => void;
 }
