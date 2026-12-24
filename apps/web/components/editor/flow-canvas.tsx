@@ -107,6 +107,10 @@ export function FlowCanvas(): ReactElement {
         isValidConnection={(edge) => canConnect(useCanvasStore.getState(), edge)}
         connectionLineStyle={lineStyle(true)}
         connectionRadius={30}
+        // Removing a node takes its connections with it, so that one undo brings back both.
+        onBeforeDelete={({ nodes: removed, edges: lines }) =>
+          Promise.resolve({ nodes: removed, edges: removed.length > 0 ? [] : lines })
+        }
         deleteKeyCode={["Delete", "Backspace"]}
         // The inspector shows one node, so only one can be selected.
         selectionKeyCode={null}
