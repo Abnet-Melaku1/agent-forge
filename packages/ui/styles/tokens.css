@@ -1,7 +1,7 @@
 /**
  * AgentForge design tokens (CLAUDE.md §11), the "precision engineering bench": charcoal surfaces,
  * a single coral signal, and role-colored node accents. Text colors have a contrast of at least
- * 4.5 on every surface. Consumed via the Tailwind preset.
+ * 4.5 on the main surfaces. Consumed via the Tailwind preset.
  */
 :root {
   /* Charcoal surfaces */
@@ -33,7 +33,7 @@
   --af-search: #2f2c35;
 
   /* Semantic blue — reuses the source-role blue for metrics/success readouts */
-  --af-teal: #8fc9e8;
+  --af-info: #8fc9e8;
 
   /* Node role accents */
   --af-role-source: #8fc9e8;

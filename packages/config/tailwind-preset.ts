@@ -21,7 +21,7 @@ const preset: Omit<Config, "content"> = {
         // Single accent
         accent: "var(--af-accent)",
         "accent-dim": "var(--af-accent-dim)",
-        teal: "var(--af-teal)",
+        info: "var(--af-info)",
         // Text
         fg: "var(--af-text)",
         muted: "var(--af-text-muted)",

@@ -21,7 +21,7 @@ export default function OutputsPage(): React.ReactElement {
             </div>
           </div>
           <StatInline label="Aggregate Throughput" value={outputsStats.aggregateThroughput} />
-          <StatInline label="System Latency" value={outputsStats.systemLatency} tone="teal" />
+          <StatInline label="System Latency" value={outputsStats.systemLatency} tone="info" />
         </div>
         <button
           type="button"
@@ -34,22 +34,22 @@ export default function OutputsPage(): React.ReactElement {
 
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         <SinkCard id="SNK-001-JSON" title="Production_JSON" badge="LOCKED" icon={<Code2 className="h-5 w-5" />} throughput="82.4 KB/s" payload="4.2 MB">
-          <pre className="overflow-x-auto bg-ink p-3 font-mono text-[11px] leading-relaxed text-teal">
+          <pre className="overflow-x-auto bg-ink p-3 font-mono text-[11px] leading-relaxed text-info">
             {jsonPreview}
           </pre>
         </SinkCard>
 
         <SinkCard id="SNK-042-SLACK" title="Slack_Ops_Alerts" badge="IDLE" icon={<MessageSquare className="h-5 w-5" />} throughput="2.1 KB/s" payload="12 KB" footer="LAST DELIVERY: 12.8s AGO">
-          <MiniBars data={slackBars} tone="teal" />
+          <MiniBars data={slackBars} tone="info" />
           <div className="mt-2 flex justify-between font-mono text-[10px] uppercase tracking-wide text-dim">
             <span>-10m</span>
             <span>Now</span>
           </div>
         </SinkCard>
 
-        <SinkCard id="SNK-089-HOOK" title="External_API_Push" badge="STREAMING" badgeTone="teal" icon={<Webhook className="h-5 w-5" />} throughput="58.3 KB/s" payload="114 KB" footer="LAST DELIVERY: LIVE">
+        <SinkCard id="SNK-089-HOOK" title="External_API_Push" badge="STREAMING" badgeTone="info" icon={<Webhook className="h-5 w-5" />} throughput="58.3 KB/s" payload="114 KB" footer="LAST DELIVERY: LIVE">
           <div className="flex h-[104px] flex-col items-center justify-center border border-line bg-ink">
-            <p className="font-mono text-sm text-teal">POST /v1/ingest</p>
+            <p className="font-mono text-sm text-info">POST /v1/ingest</p>
             <p className="mt-1 font-mono text-[10px] uppercase tracking-wide text-dim">
               Endpoint: AWS-US-EAST-1
             </p>
@@ -85,12 +85,12 @@ function StatInline({
 }: {
   label: string;
   value: string;
-  tone?: "fg" | "teal";
+  tone?: "fg" | "info";
 }): React.ReactElement {
   return (
     <div>
       <p className="font-mono text-[10px] uppercase tracking-wider text-dim">{label}</p>
-      <p className={`mt-1 font-mono text-lg ${tone === "teal" ? "text-teal" : "text-fg"}`}>{value}</p>
+      <p className={`mt-1 font-mono text-lg ${tone === "info" ? "text-info" : "text-fg"}`}>{value}</p>
     </div>
   );
 }
@@ -109,7 +109,7 @@ function SinkCard({
   id: string;
   title: string;
   badge: string;
-  badgeTone?: "muted" | "teal";
+  badgeTone?: "muted" | "info";
   icon: ReactNode;
   throughput: string;
   payload: string;

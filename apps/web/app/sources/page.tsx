@@ -64,7 +64,7 @@ export default function SourcesPage(): React.ReactElement {
                   <Chip>{s.protocol}</Chip>
                 </div>
                 <span
-                  className={`font-mono text-sm ${dim ? "text-dim" : s.recordLive ? "text-teal" : "text-teal"}`}
+                  className={`font-mono text-sm ${dim ? "text-dim" : s.recordLive ? "text-info" : "text-info"}`}
                 >
                   {s.recordCount}
                 </span>
@@ -104,7 +104,7 @@ export default function SourcesPage(): React.ReactElement {
         </BenchCard>
 
         <BenchCard label="Source Health Index">
-          <MiniBars data={sourcesStats.healthIndex} tone="teal" highlight={6} />
+          <MiniBars data={sourcesStats.healthIndex} tone="info" highlight={6} />
           <div className="mt-3 flex justify-between font-mono text-[10px] uppercase tracking-wide text-dim">
             <span>{sourcesStats.uptime}</span>
             <span>T-24H</span>
@@ -119,7 +119,7 @@ export default function SourcesPage(): React.ReactElement {
             <div>
               <p className="font-mono text-[10px] uppercase tracking-wider text-dim">Access Control</p>
               <p className="mt-1 font-display text-base text-fg">SOC2 Compliant Tunneling</p>
-              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-teal">
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-info">
                 Active Secure Channel
               </p>
             </div>

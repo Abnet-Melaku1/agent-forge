@@ -7,14 +7,14 @@ export interface LogEntry {
 }
 
 const levelTone: Record<string, string> = {
-  INFO: "text-teal",
+  INFO: "text-info",
   SUCCESS: "text-green",
   WARN: "text-warn",
   ERROR: "text-error",
   TRACE: "text-dim",
   SYSTEM: "text-accent",
   ROUTER_MATCH: "text-accent",
-  DATA_INGEST: "text-teal",
+  DATA_INGEST: "text-info",
 };
 
 /** Terminal-style log readout with per-level coloring. */
@@ -36,7 +36,7 @@ export function LogStream({
           <span className="text-muted">{e.text}</span>
         </p>
       ))}
-      {caret && <span className="inline-block h-3.5 w-2 animate-pulse bg-teal align-middle" />}
+      {caret && <span className="inline-block h-3.5 w-2 animate-pulse bg-info align-middle" />}
     </div>
   );
 }

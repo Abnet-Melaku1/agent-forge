@@ -68,7 +68,7 @@ export default function RoutersPage(): React.ReactElement {
             <div className="mt-4 grid grid-cols-2 divide-x divide-line text-center font-mono">
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-dim">True</p>
-                <p className="mt-1 text-teal">{tokenGuard.truePct}</p>
+                <p className="mt-1 text-info">{tokenGuard.truePct}</p>
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-dim">False</p>
@@ -96,7 +96,7 @@ export default function RoutersPage(): React.ReactElement {
         <RouterCard id={regionBalancer.id} name={regionBalancer.name} kind={regionBalancer.kind}>
           <div className="mb-3 flex items-center justify-between font-mono text-[10px] uppercase tracking-wide">
             <span className="text-dim">Key_Selector</span>
-            <span className="text-teal">{regionBalancer.selector}</span>
+            <span className="text-info">{regionBalancer.selector}</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {regionBalancer.regions.map((r) => (

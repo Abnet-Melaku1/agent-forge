@@ -22,14 +22,14 @@ export default function InfrastructurePage(): React.ReactElement {
     <AppShell nav="Agents" topNav="Infrastructure" searchPlaceholder="Query Infra ...">
       {/* Metrics strip */}
       <div className="mb-6 flex flex-wrap items-center gap-x-10 gap-y-3 border-b border-line pb-4 font-mono text-xs">
-        <Metric label="Uptime" value={infraStats.uptime} tone="teal" />
+        <Metric label="Uptime" value={infraStats.uptime} tone="info" />
         <div className="flex items-center gap-3">
           <span className="text-[10px] uppercase tracking-wide text-dim">Cluster Load:</span>
           <Meter value={infraStats.clusterLoadPct} className="w-32" />
           <span className="text-fg">{infraStats.clusterLoad}</span>
         </div>
         <Metric label="API Quota" value={infraStats.apiQuota} />
-        <Metric label="Latency" value={infraStats.latency} tone="teal" />
+        <Metric label="Latency" value={infraStats.latency} tone="info" />
       </div>
 
       <PageHeader
@@ -70,9 +70,9 @@ export default function InfrastructurePage(): React.ReactElement {
             <div>
               <div className="mb-2 flex justify-between font-mono text-[10px] uppercase tracking-wide text-dim">
                 <span>I/O Throughput</span>
-                <span className="text-teal">{cc.ioThroughput}</span>
+                <span className="text-info">{cc.ioThroughput}</span>
               </div>
-              <Meter value={0.4} tone="teal" />
+              <Meter value={0.4} tone="info" />
             </div>
           </div>
 
@@ -93,7 +93,7 @@ export default function InfrastructurePage(): React.ReactElement {
             label="🔐 API Security"
             right={<KeyRound className="h-3.5 w-3.5 text-accent" />}
           >
-            <Row k="Auth Handshake" v="OK" tone="teal" />
+            <Row k="Auth Handshake" v="OK" tone="info" />
             <Row k="Rate-Limit Enc." v="0.02%" tone="accent" />
             <button
               type="button"
@@ -112,10 +112,10 @@ export default function InfrastructurePage(): React.ReactElement {
                 </li>
               ))}
             </ul>
-            <p className="mb-2 mt-4 text-right font-mono text-[10px] uppercase tracking-wide text-teal">
+            <p className="mb-2 mt-4 text-right font-mono text-[10px] uppercase tracking-wide text-info">
               Updating System Bias...
             </p>
-            <Meter value={0.35} tone="teal" />
+            <Meter value={0.35} tone="info" />
           </BenchCard>
         </div>
       </div>
@@ -126,7 +126,7 @@ export default function InfrastructurePage(): React.ReactElement {
         className="mt-5"
         right={
           <span className="flex gap-4 font-mono text-[10px] uppercase tracking-wide">
-            <span className="flex items-center gap-2 text-teal">
+            <span className="flex items-center gap-2 text-info">
               <StatusLed tone="ok" /> 4 Production
             </span>
             <span className="flex items-center gap-2 text-accent">
@@ -157,12 +157,12 @@ export default function InfrastructurePage(): React.ReactElement {
             <span className="flex items-center gap-1.5 text-fg">
               {d.throughput}
               {d.trend === "up" ? (
-                <TrendingUp className="h-3.5 w-3.5 text-teal" />
+                <TrendingUp className="h-3.5 w-3.5 text-info" />
               ) : (
                 <Minus className="h-3.5 w-3.5 text-dim" />
               )}
             </span>
-            <span className="text-teal">{d.errorRate}</span>
+            <span className="text-info">{d.errorRate}</span>
             <span className="text-right text-dim">⋮</span>
           </div>
         ))}
@@ -175,8 +175,8 @@ export default function InfrastructurePage(): React.ReactElement {
         <BenchCard label="Node Geolocation" className="relative">
           <div className="relative h-40 bg-ink">
             <span className="absolute left-[30%] top-[45%] h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_2px_var(--af-accent)]" />
-            <span className="absolute left-[24%] top-[68%] h-1.5 w-1.5 rounded-full bg-teal" />
-            <span className="absolute left-[60%] top-[35%] h-1.5 w-1.5 rounded-full bg-teal" />
+            <span className="absolute left-[24%] top-[68%] h-1.5 w-1.5 rounded-full bg-info" />
+            <span className="absolute left-[60%] top-[35%] h-1.5 w-1.5 rounded-full bg-info" />
           </div>
         </BenchCard>
 
@@ -195,7 +195,7 @@ export default function InfrastructurePage(): React.ReactElement {
 
       {/* Status bar */}
       <div className="mt-5 flex items-center gap-4 border border-line bg-ink px-4 py-2.5 font-mono text-[11px]">
-        <span className="flex items-center gap-2 text-teal">
+        <span className="flex items-center gap-2 text-info">
           <RefreshCcw className="h-3.5 w-3.5" />
           SYSTEM NOMINAL
         </span>
@@ -215,12 +215,12 @@ function Metric({
 }: {
   label: string;
   value: string;
-  tone?: "fg" | "teal";
+  tone?: "fg" | "info";
 }): React.ReactElement {
   return (
     <span className="text-muted">
       <span className="text-[10px] uppercase tracking-wide text-dim">{label}: </span>
-      <span className={tone === "teal" ? "text-teal" : "text-fg"}>{value}</span>
+      <span className={tone === "info" ? "text-info" : "text-fg"}>{value}</span>
     </span>
   );
 }
@@ -234,7 +234,7 @@ function ResourceMeter({
   label: string;
   value: number;
   pct: string;
-  tone: "accent" | "error" | "teal";
+  tone: "accent" | "error" | "info";
 }): React.ReactElement {
   return (
     <div>
@@ -254,12 +254,12 @@ function Row({
 }: {
   k: string;
   v: string;
-  tone: "teal" | "accent";
+  tone: "info" | "accent";
 }): React.ReactElement {
   return (
     <div className="flex items-center justify-between border-b border-line py-2 font-mono text-xs last:border-b-0">
       <span className="text-muted">{k}</span>
-      <span className={tone === "teal" ? "text-teal" : "text-accent"}>{v}</span>
+      <span className={tone === "info" ? "text-info" : "text-accent"}>{v}</span>
     </div>
   );
 }

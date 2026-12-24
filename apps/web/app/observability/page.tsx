@@ -55,11 +55,11 @@ export default function ObservabilityPage(): React.ReactElement {
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-2 gap-5">
             <BenchCard label="Success Rate">
-              <p className="font-mono text-3xl text-teal">
+              <p className="font-mono text-3xl text-info">
                 {st.successRate}
                 <span className="text-sm">%</span>
               </p>
-              <div className="mt-3 h-0.5 w-full bg-teal" />
+              <div className="mt-3 h-0.5 w-full bg-info" />
             </BenchCard>
             <BenchCard label="Error Threshold">
               <p className="font-mono text-3xl text-accent">

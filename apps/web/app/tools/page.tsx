@@ -106,7 +106,7 @@ function NewModuleTile(): React.ReactElement {
 function StatusStrip(): React.ReactElement {
   return (
     <div className="mt-6 flex items-center gap-6 border border-line bg-ink px-4 py-2.5 font-mono text-[11px]">
-      <span className="flex items-center gap-2 text-teal">
+      <span className="flex items-center gap-2 text-info">
         <StatusLed tone="active" pulse />
         SYSTEM_READY
       </span>
