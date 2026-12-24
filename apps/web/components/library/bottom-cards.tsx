@@ -3,6 +3,8 @@
 import { nodeRoleSchema } from "@agentforge/schemas";
 import { PanelLabel } from "@agentforge/ui/panel";
 import { Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { formatCents } from "@/lib/format";
 import { libraryTotals } from "@/lib/library";
@@ -60,6 +62,15 @@ export function CostAccumulationCard(): React.ReactElement {
 }
 
 export function QuickActionCard(): React.ReactElement {
+  const router = useRouter();
+  const create = useLibraryStore((s) => s.create);
+  const [creating, setCreating] = useState(false);
+  const open = async (): Promise<void> => {
+    setCreating(true);
+    const id = await create();
+    if (id) router.push(`/editor?workflow=${id}`);
+    else setCreating(false);
+  };
   return (
     <Card>
       <div className="flex items-center justify-between">
@@ -68,9 +79,11 @@ export function QuickActionCard(): React.ReactElement {
       </div>
       <button
         type="button"
-        className="mt-6 w-full border border-line-strong bg-surface-raised py-3 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:border-amber hover:text-amber"
+        onClick={() => void open()}
+        disabled={creating}
+        className="mt-6 w-full disabled:opacity-50 border border-line-strong bg-surface-raised py-3 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:border-amber hover:text-amber"
       >
-        Initialize New Bench
+        New Workflow
       </button>
     </Card>
   );
