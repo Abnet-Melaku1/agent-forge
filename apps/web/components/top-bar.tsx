@@ -24,6 +24,7 @@ export function TopBar({
   runDisabled = false,
 }: {
   center?: ReactNode;
+  /** Leave out where there is nothing to run. */
   onRun?: () => void;
   onCancel?: () => void;
   /** `busy` is a run that cannot be cancelled at the moment. */
@@ -47,7 +48,7 @@ export function TopBar({
         <Button variant="outline" size="sm" className="hidden sm:inline-flex">
           Deploy
         </Button>
-        {runState === "ready" ? (
+        {!onRun ? null : runState === "ready" ? (
           <Button variant="primary" size="sm" onClick={onRun} disabled={runDisabled}>
             <Play className="h-3 w-3" fill="currentColor" />
             Run
