@@ -79,6 +79,39 @@ test("removes connections and refuses cycles", async ({ page }) => {
   await saved(page);
 });
 
+test("undoes and redoes changes", async ({ page }, testInfo) => {
+  // An accidental Delete must not cost a prompt.
+  await page.goto("/editor");
+  const undo = page.getByRole("button", { name: "Undo" });
+  const redo = page.getByRole("button", { name: "Redo" });
+  await expect(undo).toBeDisabled();
+
+  await card(page, "PLANNER_LM").click();
+  await page.keyboard.press("Delete");
+  await expect(card(page, "PLANNER_LM")).toHaveCount(0);
+  await saved(page);
+  await page.keyboard.press("Control+z");
+  await expect(card(page, "PLANNER_LM")).toBeVisible();
+  await expect(page.locator(".react-flow__edge")).toHaveCount(3);
+  await expect(undo).toBeDisabled();
+  await page.keyboard.press("Control+Shift+z");
+  await expect(card(page, "PLANNER_LM")).toHaveCount(0);
+  await undo.click();
+
+  const before = await boxOf(card(page, "USER_QUERY"));
+  await moveNode(page, "USER_QUERY", 60, 40);
+  expect((await boxOf(card(page, "USER_QUERY"))).y).not.toBeCloseTo(before.y, 0);
+  await undo.click();
+  expect((await boxOf(card(page, "USER_QUERY"))).y).toBeCloseTo(before.y, 0);
+  await expect(redo).toBeEnabled();
+  await page.screenshot({ path: testInfo.outputPath("undo.png") });
+
+  await saved(page);
+  await page.reload();
+  await expect(card(page, "PLANNER_LM")).toBeVisible();
+  await expect(undo).toBeDisabled();
+});
+
 test("says when edits cannot be saved, and saves them on retry", async ({ page }) => {
   // Losing work silently would be the worst outcome.
   await page.goto("/editor");

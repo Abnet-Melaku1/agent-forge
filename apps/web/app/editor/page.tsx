@@ -7,6 +7,7 @@ import { Suspense, useEffect } from "react";
 
 import { ExecutionLog } from "@/components/editor/execution-log";
 import { FlowCanvas } from "@/components/editor/flow-canvas";
+import { HistoryButtons } from "@/components/editor/history-buttons";
 import { Inspector } from "@/components/editor/inspector";
 import { NodePalette } from "@/components/editor/node-palette";
 import { SaveStatus } from "@/components/editor/save-status";
@@ -70,6 +71,7 @@ function Editor(): React.ReactElement {
                 cost={formatCents(totals.costCents)}
                 latency={`${totals.latencyMs}ms`}
               />
+              <HistoryButtons />
               <SaveStatus />
             </>
           }
