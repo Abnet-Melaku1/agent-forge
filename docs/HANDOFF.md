@@ -45,4 +45,4 @@ pnpm --filter worker dev
 pnpm --filter web dev                      # http://localhost:3000/editor
 ```
 
-The visual design comes from Figma (file key `wJDSbp1MTNpTuv7L63Y2Fv`).
+The layout comes from Figma (file key `wJDSbp1MTNpTuv7L63Y2Fv`). The charcoal and coral colors replaced the ones in Figma; they live in `packages/ui/styles/tokens.css`.
