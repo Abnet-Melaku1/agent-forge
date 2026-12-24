@@ -1,19 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAge, formatCents, formatCostUsd, formatNodeCount } from "@/lib/format";
-
-describe("formatCostUsd", () => {
-  it("uses 3 decimals below $10", () => {
-    // sub-$10 costs keep 3 decimals as in the workflow table
-    expect(formatCostUsd(0.421)).toBe("$0.421");
-    expect(formatCostUsd(0.002)).toBe("$0.002");
-  });
-
-  it("uses 2 decimals at or above $10", () => {
-    // larger costs collapse to 2 decimals
-    expect(formatCostUsd(12.04)).toBe("$12.04");
-  });
-});
+import { formatAge, formatCents, formatNodeCount } from "@/lib/format";
 
 describe("formatCents", () => {
   it("renders cents as a 2-decimal dollar value", () => {

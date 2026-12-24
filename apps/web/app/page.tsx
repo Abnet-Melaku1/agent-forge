@@ -5,7 +5,6 @@ import {
   QuickActionCard,
 } from "@/components/library/bottom-cards";
 import { StatHero } from "@/components/library/stat-hero";
-import { TerminalToast } from "@/components/library/terminal-toast";
 import { WorkflowTable } from "@/components/library/workflow-table";
 import { TopBar, TopNav } from "@/components/top-bar";
 
@@ -27,7 +26,6 @@ export default function LibraryPage(): React.ReactElement {
           </div>
         </main>
       </div>
-      <TerminalToast />
     </div>
   );
 }
