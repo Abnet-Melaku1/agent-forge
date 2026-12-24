@@ -14,3 +14,18 @@ export function formatCents(cents: number): string {
 export function formatNodeCount(n: number): string {
   return String(n).padStart(2, "0");
 }
+
+const UNITS = [
+  ["d", 86_400],
+  ["h", 3600],
+  ["m", 60],
+] as const;
+
+/** Time since an ISO date, in its largest unit: `3h ago`. */
+export function formatAge(date: string, now: number): string {
+  const seconds = (now - Date.parse(date)) / 1000;
+  for (const [unit, size] of UNITS) {
+    if (seconds >= size) return `${Math.floor(seconds / size)}${unit} ago`;
+  }
+  return "just now";
+}
