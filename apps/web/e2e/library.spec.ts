@@ -37,6 +37,38 @@ test("creates, names, and runs a workflow, then finds it in the library", async 
   await expect(card(page, "OUTPUT_1")).toBeVisible();
 });
 
+test("deletes a workflow and its runs after asking", async ({ page }, testInfo) => {
+  // Deleting cannot be undone, and the editor must not bring the workflow back.
+  await page.goto("/");
+  await page.getByRole("button", { name: "New workflow" }).click();
+  await expect(page).toHaveURL(/\/editor\?workflow=/);
+  const address = page.url();
+  await addNode(page, "Constant");
+  await page.getByLabel("Value").fill("hello");
+  await page.getByLabel("Workflow name").fill("SHORT_LIVED");
+  await page.getByLabel("Workflow name").press("Enter");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.getByText("Complete", { exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "AGENTFORGE" }).click();
+  const row = page.getByRole("link", { name: /SHORT_LIVED/ });
+  await expect(row).toBeVisible();
+  const ask = page.getByRole("button", { name: "Delete SHORT_LIVED" });
+  await ask.click();
+  await expect(page.getByText(/Delete SHORT_LIVED and its/)).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("delete.png") });
+  await page.getByRole("button", { name: "Keep" }).click();
+  await expect(row).toBeVisible();
+  await ask.click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "New workflow" })).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await page.goto(address);
+  await expect(page.getByText(/Could not open the workflow/)).toBeVisible();
+});
+
 test("says when a link leads to no workflow", async ({ page }) => {
   // The sample must not appear in its place.
   await page.goto(`/editor?workflow=${crypto.randomUUID()}`);
