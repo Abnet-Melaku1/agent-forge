@@ -36,7 +36,7 @@ export function SettingsMenu(): React.ReactElement {
         aria-label="Settings"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className={cn("transition-colors", open ? "text-amber" : "text-muted hover:text-fg")}
+        className={cn("transition-colors", open ? "text-accent" : "text-muted hover:text-fg")}
       >
         <Settings className="h-[18px] w-[18px]" strokeWidth={1.5} />
       </button>
@@ -77,7 +77,7 @@ function ToggleRow({
       <span
         className={cn(
           "flex h-4 w-4 items-center justify-center border",
-          checked ? "border-amber bg-amber text-ink" : "border-line-strong text-transparent",
+          checked ? "border-accent bg-accent text-ink" : "border-line-strong text-transparent",
         )}
       >
         <Check className="h-3 w-3" strokeWidth={3} />

@@ -12,7 +12,7 @@ export function StatHero(): React.ReactElement {
   return (
     <section className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4 border-b border-line pb-6">
       <div className="flex items-end gap-6">
-        <span className="font-display text-6xl font-bold leading-[0.8] text-amber sm:text-[92px]">
+        <span className="font-display text-6xl font-bold leading-[0.8] text-accent sm:text-[92px]">
           {show(workflows?.length ?? 0)}
         </span>
         <div className="pb-2">
@@ -24,7 +24,7 @@ export function StatHero(): React.ReactElement {
         </div>
       </div>
       <div className="flex gap-10 pt-3">
-        <HeroMetric label="Running Now" value={show(running)} amber />
+        <HeroMetric label="Running Now" value={show(running)} accent />
         <HeroMetric label="Total Runs" value={show(runs)} />
       </div>
     </section>
@@ -34,16 +34,16 @@ export function StatHero(): React.ReactElement {
 function HeroMetric({
   label,
   value,
-  amber = false,
+  accent = false,
 }: {
   label: string;
   value: string;
-  amber?: boolean;
+  accent?: boolean;
 }): React.ReactElement {
   return (
     <div className="text-right">
       <p className="font-mono text-[10px] uppercase tracking-wider text-dim">{label}</p>
-      <p className={`mt-1 font-mono text-lg ${amber ? "text-amber" : "text-fg"}`}>{value}</p>
+      <p className={`mt-1 font-mono text-lg ${accent ? "text-accent" : "text-fg"}`}>{value}</p>
     </div>
   );
 }

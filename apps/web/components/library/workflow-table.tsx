@@ -100,7 +100,7 @@ function Row({ workflow, now }: { workflow: WorkflowSummary; now: number }): Rea
       <span className="text-right font-mono text-xs text-muted">
         {last_run ? formatAge(last_run.created_at, now) : "–"}
       </span>
-      <span className="text-right font-mono text-sm text-amber">
+      <span className="text-right font-mono text-sm text-accent">
         {formatCents(workflow.cost_cents)}
       </span>
     </Link>

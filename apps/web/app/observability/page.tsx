@@ -15,7 +15,7 @@ export default function ObservabilityPage(): React.ReactElement {
         <div>
           <p className="font-mono text-[10px] uppercase tracking-wider text-dim">Active Threads</p>
           <p className="mt-1 font-mono text-lg">
-            <span className="text-amber">{st.activeThreads}</span>{" "}
+            <span className="text-accent">{st.activeThreads}</span>{" "}
             <span className="text-xs text-dim">{st.cluster}</span>
           </p>
         </div>
@@ -23,12 +23,12 @@ export default function ObservabilityPage(): React.ReactElement {
           <p className="font-mono text-[10px] uppercase tracking-wider text-dim">Token Burn Velocity</p>
           <div className="mt-2 flex items-center gap-3">
             <Meter value={st.tokenBurnPct} className="max-w-xs" />
-            <span className="font-mono text-xs text-amber">{st.tokenBurn}</span>
+            <span className="font-mono text-xs text-accent">{st.tokenBurn}</span>
           </div>
         </div>
         <div>
           <p className="font-mono text-[10px] uppercase tracking-wider text-dim">Accumulated Cost</p>
-          <p className="mt-1 font-mono text-lg text-amber">
+          <p className="mt-1 font-mono text-lg text-accent">
             {st.accumulatedCost} <span className="text-xs text-dim">USD</span>
           </p>
         </div>
@@ -62,12 +62,12 @@ export default function ObservabilityPage(): React.ReactElement {
               <div className="mt-3 h-0.5 w-full bg-teal" />
             </BenchCard>
             <BenchCard label="Error Threshold">
-              <p className="font-mono text-3xl text-amber">
+              <p className="font-mono text-3xl text-accent">
                 {st.errorThreshold}
                 <span className="text-sm">%</span>
               </p>
               <div className="mt-3 flex gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber" />
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
                 <span className="h-1.5 w-1.5 rounded-full bg-line-strong" />
                 <span className="h-1.5 w-1.5 rounded-full bg-line-strong" />
               </div>
@@ -81,7 +81,7 @@ export default function ObservabilityPage(): React.ReactElement {
               </div>
               <div className="text-right">
                 <p className="font-mono text-[10px] uppercase tracking-wide text-dim">Version</p>
-                <p className="mt-1 font-mono text-sm text-amber">{st.build}</p>
+                <p className="mt-1 font-mono text-sm text-accent">{st.build}</p>
               </div>
             </div>
           </BenchCard>
@@ -98,7 +98,7 @@ export default function ObservabilityPage(): React.ReactElement {
             <span
               key={i}
               className={`flex h-14 w-14 shrink-0 items-center justify-center border ${
-                i === 0 ? "border-amber text-amber" : "border-line-strong text-muted"
+                i === 0 ? "border-accent text-accent" : "border-line-strong text-muted"
               } bg-surface`}
             >
               <Icon className="h-6 w-6" strokeWidth={1.5} />

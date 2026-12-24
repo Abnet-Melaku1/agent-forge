@@ -29,7 +29,7 @@ export function SideNav({ active }: { active: string }): React.ReactElement {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-surface-raised">
       <div className="border-b border-line px-6 py-5">
-        <p className="font-display text-xl font-bold text-amber">Bench v1.0</p>
+        <p className="font-display text-xl font-bold text-accent">Bench v1.0</p>
         <p className="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-dim">
           Precision Orchestrator
         </p>
@@ -57,10 +57,10 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }): React.Re
       href={item.href}
       className={cn(
         "relative flex items-center gap-3 px-3 py-2.5 font-mono text-sm transition-colors",
-        active ? "bg-surface-active text-amber" : "text-muted hover:bg-surface hover:text-fg",
+        active ? "bg-surface-active text-accent" : "text-muted hover:bg-surface hover:text-fg",
       )}
     >
-      {active && <span className="absolute left-0 top-0 h-full w-0.5 bg-amber" />}
+      {active && <span className="absolute left-0 top-0 h-full w-0.5 bg-accent" />}
       <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
       {item.label}
     </Link>

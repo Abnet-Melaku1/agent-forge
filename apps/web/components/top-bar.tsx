@@ -84,7 +84,7 @@ export function TopNav({ active }: { active: string }): React.ReactElement {
         >
           {l.label}
           {l.label === active && (
-            <span className="absolute -bottom-[18px] left-0 h-0.5 w-full bg-amber" />
+            <span className="absolute -bottom-[18px] left-0 h-0.5 w-full bg-accent" />
           )}
         </Link>
       ))}
@@ -121,7 +121,7 @@ export function RunContext({
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        className="w-[24ch] truncate border border-transparent bg-transparent px-1.5 py-1 text-fg hover:border-line focus-visible:border-amber focus-visible:outline-none"
+        className="w-[24ch] truncate border border-transparent bg-transparent px-1.5 py-1 text-fg hover:border-line focus-visible:border-accent focus-visible:outline-none"
       />
       <span className="text-dim">|</span>
       <Metric label="TOKENS" value={tokens} />

@@ -15,9 +15,9 @@ export const Slider = forwardRef<
     {...props}
   >
     <SliderPrimitive.Track className="relative h-[3px] w-full grow overflow-hidden bg-line-strong">
-      <SliderPrimitive.Range className="absolute h-full bg-amber" />
+      <SliderPrimitive.Range className="absolute h-full bg-accent" />
     </SliderPrimitive.Track>
-    <SliderPrimitive.Thumb className="block h-3 w-3 rounded-[2px] border border-amber bg-ink transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber" />
+    <SliderPrimitive.Thumb className="block h-3 w-3 rounded-[2px] border border-accent bg-ink transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent" />
   </SliderPrimitive.Root>
 ));
 Slider.displayName = "Slider";

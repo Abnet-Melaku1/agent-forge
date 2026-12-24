@@ -21,7 +21,7 @@ export default function RoutersPage(): React.ReactElement {
             Cluster: <span className="text-fg">{routersStats.cluster}</span>
           </span>
           <span className="text-dim">|</span>
-          <span className="flex items-center gap-2 text-amber">
+          <span className="flex items-center gap-2 text-accent">
             <StatusLed tone="active" pulse />
             SYSTEM_STABLE
           </span>
@@ -36,7 +36,7 @@ export default function RoutersPage(): React.ReactElement {
         {/* LLM Router */}
         <RouterCard id={intentClassifier.id} name={intentClassifier.name} kind={intentClassifier.kind}>
           <p className="mb-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-wide text-dim">
-            Hit_Rate_Total <span className="text-amber">{(intentClassifier.hitRate * 100).toFixed(1)}%</span>
+            Hit_Rate_Total <span className="text-accent">{(intentClassifier.hitRate * 100).toFixed(1)}%</span>
           </p>
           <Meter value={intentClassifier.hitRate} />
           <p className="mb-2 mt-5 font-mono text-[10px] uppercase tracking-wide text-dim">
@@ -72,7 +72,7 @@ export default function RoutersPage(): React.ReactElement {
               </div>
               <div>
                 <p className="text-[10px] uppercase tracking-wide text-dim">False</p>
-                <p className="mt-1 text-amber">{tokenGuard.falsePct}</p>
+                <p className="mt-1 text-accent">{tokenGuard.falsePct}</p>
               </div>
             </div>
           </div>
@@ -111,7 +111,7 @@ export default function RoutersPage(): React.ReactElement {
           </div>
           <button
             type="button"
-            className="mt-4 flex w-full items-center justify-center gap-2 border border-line-strong py-2.5 font-mono text-xs uppercase tracking-wider text-muted hover:border-amber hover:text-amber"
+            className="mt-4 flex w-full items-center justify-center gap-2 border border-line-strong py-2.5 font-mono text-xs uppercase tracking-wider text-muted hover:border-accent hover:text-accent"
           >
             <Code2 className="h-3.5 w-3.5" />
             Configure Switch Paths
@@ -133,7 +133,7 @@ export default function RoutersPage(): React.ReactElement {
         </BenchCard>
 
         <BenchCard label="Routing_Efficiency">
-          <MiniBars data={routersStats.efficiency} tone="amber" highlight={5} />
+          <MiniBars data={routersStats.efficiency} tone="accent" highlight={5} />
           <div className="mt-4 grid grid-cols-2 gap-3">
             <div className="border border-line p-3">
               <p className="font-mono text-[10px] uppercase tracking-wide text-dim">Peak_CPU</p>
@@ -146,7 +146,7 @@ export default function RoutersPage(): React.ReactElement {
           </div>
           <button
             type="button"
-            className="mt-4 w-full bg-amber py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink hover:bg-amber-dim"
+            className="mt-4 w-full bg-accent py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink hover:bg-accent-dim"
           >
             Export Diagnostics
           </button>
@@ -170,7 +170,7 @@ function Metric({ label, value }: { label: string; value: string }): React.React
   return (
     <span className="text-right text-muted">
       <span className="block text-[10px] uppercase tracking-wide text-dim">{label}</span>
-      <span className="text-amber">{value}</span>
+      <span className="text-accent">{value}</span>
     </span>
   );
 }
@@ -190,7 +190,7 @@ function RouterCard({
     <div className="border border-line border-l-2 border-l-role-router bg-surface p-5">
       <div className="mb-1 flex items-center justify-between">
         <span className="font-mono text-[10px] uppercase tracking-wide text-dim">ID: {id}</span>
-        <Chip tone="amber">{kind}</Chip>
+        <Chip tone="accent">{kind}</Chip>
       </div>
       <h3 className="mb-4 font-display text-xl text-fg">{name}</h3>
       {children}

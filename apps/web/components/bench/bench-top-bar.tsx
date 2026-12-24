@@ -26,7 +26,7 @@ export function BenchTopBar({
       <MobileNavTrigger />
       <Link
         href="/"
-        className="shrink-0 font-display text-lg font-bold tracking-tight text-amber"
+        className="shrink-0 font-display text-lg font-bold tracking-tight text-accent"
       >
         AgentForge
       </Link>
@@ -43,7 +43,7 @@ export function BenchTopBar({
           >
             {l.label}
             {l.label === activeTop && (
-              <span className="absolute -bottom-[22px] left-0 h-0.5 w-full bg-amber" />
+              <span className="absolute -bottom-[22px] left-0 h-0.5 w-full bg-accent" />
             )}
           </Link>
         ))}
@@ -55,7 +55,7 @@ export function BenchTopBar({
           <input
             type="text"
             placeholder={searchPlaceholder}
-            className="h-9 w-full border border-line-strong bg-search pl-9 pr-3 font-mono text-xs text-fg placeholder:text-dim focus:border-amber focus:outline-none"
+            className="h-9 w-full border border-line-strong bg-search pl-9 pr-3 font-mono text-xs text-fg placeholder:text-dim focus:border-accent focus:outline-none"
           />
         </div>
         <SettingsMenu />

@@ -16,7 +16,7 @@ export default function OutputsPage(): React.ReactElement {
           <div>
             <p className="font-mono text-[10px] uppercase tracking-wider text-dim">Active Sinks</p>
             <div className="mt-1 flex items-center gap-3">
-              <span className="font-mono text-2xl text-amber">{outputsStats.activeSinks}</span>
+              <span className="font-mono text-2xl text-accent">{outputsStats.activeSinks}</span>
               <Meter value={outputsStats.activeSinksPct} className="w-24" />
             </div>
           </div>
@@ -25,7 +25,7 @@ export default function OutputsPage(): React.ReactElement {
         </div>
         <button
           type="button"
-          className="flex items-center gap-2 border border-line-strong px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-muted hover:border-amber hover:text-amber"
+          className="flex items-center gap-2 border border-line-strong px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-muted hover:border-accent hover:text-accent"
         >
           <Plus className="h-4 w-4" />
           New Sink
@@ -60,7 +60,7 @@ export default function OutputsPage(): React.ReactElement {
       {/* Debug console */}
       <div className="mt-6 border border-line bg-ink">
         <div className="flex items-center justify-between border-b border-line px-4 py-2.5 font-mono text-[11px]">
-          <span className="text-amber">
+          <span className="text-accent">
             DEBUG CONSOLE <span className="ml-2 text-muted">SYSTEM_KERNEL_V1.02</span>
           </span>
           <span className="flex gap-4 text-dim">

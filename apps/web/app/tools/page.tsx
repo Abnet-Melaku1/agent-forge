@@ -43,7 +43,7 @@ function StatBox({ label, value }: { label: string; value: string }): React.Reac
   return (
     <div className="border border-line px-4 py-2">
       <p className="font-mono text-[10px] uppercase tracking-wider text-dim">{label}</p>
-      <p className="mt-0.5 font-mono text-sm text-amber">{value}</p>
+      <p className="mt-0.5 font-mono text-sm text-accent">{value}</p>
     </div>
   );
 }
@@ -51,10 +51,10 @@ function StatBox({ label, value }: { label: string; value: string }): React.Reac
 function ToolTile({ tool }: { tool: ToolCard }): React.ReactElement {
   const Icon = icons[tool.icon];
   return (
-    <div className="flex flex-col border border-line border-l-2 border-l-amber bg-surface">
+    <div className="flex flex-col border border-line border-l-2 border-l-accent bg-surface">
       <div className="flex items-start justify-between p-5 pb-4">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center border border-line-strong text-amber">
+          <span className="flex h-10 w-10 items-center justify-center border border-line-strong text-accent">
             <Icon className="h-5 w-5" strokeWidth={1.5} />
           </span>
           <div>
@@ -79,7 +79,7 @@ function ToolTile({ tool }: { tool: ToolCard }): React.ReactElement {
       </div>
       <button
         type="button"
-        className="flex items-center justify-center gap-2 border-t border-line bg-surface-raised py-3 font-mono text-xs uppercase tracking-wider text-muted hover:text-amber"
+        className="flex items-center justify-center gap-2 border-t border-line bg-surface-raised py-3 font-mono text-xs uppercase tracking-wider text-muted hover:text-accent"
       >
         {tool.action}
         <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -92,7 +92,7 @@ function NewModuleTile(): React.ReactElement {
   return (
     <button
       type="button"
-      className="flex min-h-[280px] flex-col items-center justify-center gap-3 border border-dashed border-line-strong text-dim hover:border-amber hover:text-amber"
+      className="flex min-h-[280px] flex-col items-center justify-center gap-3 border border-dashed border-line-strong text-dim hover:border-accent hover:text-accent"
     >
       <span className="flex h-10 w-10 items-center justify-center rounded-full border border-current">
         <Plus className="h-5 w-5" />

@@ -67,12 +67,12 @@ export function StatCell({
 }: {
   label: string;
   value: ReactNode;
-  tone?: "fg" | "amber" | "teal" | "green" | "error";
+  tone?: "fg" | "accent" | "teal" | "green" | "error";
   className?: string;
 }): React.ReactElement {
   const toneClass = {
     fg: "text-fg",
-    amber: "text-amber",
+    accent: "text-accent",
     teal: "text-teal",
     green: "text-green",
     error: "text-error",
@@ -88,14 +88,14 @@ export function StatCell({
 /** Horizontal progress meter. `value` is 0..1. */
 export function Meter({
   value,
-  tone = "amber",
+  tone = "accent",
   className,
 }: {
   value: number;
-  tone?: "amber" | "teal" | "green" | "error";
+  tone?: "accent" | "teal" | "green" | "error";
   className?: string;
 }): React.ReactElement {
-  const fill = { amber: "bg-amber", teal: "bg-teal", green: "bg-green", error: "bg-error" }[tone];
+  const fill = { accent: "bg-accent", teal: "bg-teal", green: "bg-green", error: "bg-error" }[tone];
   return (
     <div className={cn("h-1.5 w-full bg-line-strong", className)}>
       <div className={cn("h-full", fill)} style={{ width: `${Math.min(Math.max(value, 0), 1) * 100}%` }} />
@@ -111,7 +111,7 @@ export function MiniBars({
   className,
 }: {
   data: number[];
-  tone?: "teal" | "amber";
+  tone?: "teal" | "accent";
   highlight?: number;
   className?: string;
 }): React.ReactElement {
@@ -121,7 +121,7 @@ export function MiniBars({
       {data.map((h, i) => (
         <div
           key={i}
-          className={cn("flex-1", i === highlight ? "bg-amber" : base)}
+          className={cn("flex-1", i === highlight ? "bg-accent" : base)}
           style={{ height: `${Math.max(h * 100, 6)}%` }}
         />
       ))}
@@ -135,11 +135,11 @@ export function Chip({
   tone = "muted",
 }: {
   children: ReactNode;
-  tone?: "muted" | "amber" | "teal";
+  tone?: "muted" | "accent" | "teal";
 }): React.ReactElement {
   const toneClass = {
     muted: "border-line-strong text-muted",
-    amber: "border-amber/50 text-amber",
+    accent: "border-accent/50 text-accent",
     teal: "border-teal/50 text-teal",
   }[tone];
   return (
@@ -162,11 +162,11 @@ export function KeyVal({
 }: {
   k: string;
   v: ReactNode;
-  tone?: "fg" | "amber" | "teal" | "green" | "error";
+  tone?: "fg" | "accent" | "teal" | "green" | "error";
 }): React.ReactElement {
   const toneClass = {
     fg: "text-fg",
-    amber: "text-amber",
+    accent: "text-accent",
     teal: "text-teal",
     green: "text-green",
     error: "text-error",

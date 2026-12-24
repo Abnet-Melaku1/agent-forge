@@ -13,7 +13,7 @@ import {
 
 const nodeStateBar: Record<NodeBox["state"], string> = {
   ACTIVE: "bg-green",
-  WARMING: "bg-amber",
+  WARMING: "bg-accent",
   DRAINING: "bg-error",
 };
 
@@ -38,7 +38,7 @@ export default function InfrastructurePage(): React.ReactElement {
         right={
           <button
             type="button"
-            className="flex items-center gap-2 bg-amber px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink hover:bg-amber-dim"
+            className="flex items-center gap-2 bg-accent px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink hover:bg-accent-dim"
           >
             <Plus className="h-4 w-4" />
             Provision Node
@@ -65,7 +65,7 @@ export default function InfrastructurePage(): React.ReactElement {
           </div>
 
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
-            <ResourceMeter label="CPU Cores" value={cc.cpuCores} pct="68%" tone="amber" />
+            <ResourceMeter label="CPU Cores" value={cc.cpuCores} pct="68%" tone="accent" />
             <ResourceMeter label="VRAM Usage" value={cc.vramUsage} pct="89%" tone="error" />
             <div>
               <div className="mb-2 flex justify-between font-mono text-[10px] uppercase tracking-wide text-dim">
@@ -91,13 +91,13 @@ export default function InfrastructurePage(): React.ReactElement {
         <div className="flex flex-col gap-5">
           <BenchCard
             label="🔐 API Security"
-            right={<KeyRound className="h-3.5 w-3.5 text-amber" />}
+            right={<KeyRound className="h-3.5 w-3.5 text-accent" />}
           >
             <Row k="Auth Handshake" v="OK" tone="teal" />
-            <Row k="Rate-Limit Enc." v="0.02%" tone="amber" />
+            <Row k="Rate-Limit Enc." v="0.02%" tone="accent" />
             <button
               type="button"
-              className="mt-4 w-full border border-line-strong py-2.5 font-mono text-xs uppercase tracking-wider text-muted hover:border-amber hover:text-amber"
+              className="mt-4 w-full border border-line-strong py-2.5 font-mono text-xs uppercase tracking-wider text-muted hover:border-accent hover:text-accent"
             >
               Rotate Keys
             </button>
@@ -129,7 +129,7 @@ export default function InfrastructurePage(): React.ReactElement {
             <span className="flex items-center gap-2 text-teal">
               <StatusLed tone="ok" /> 4 Production
             </span>
-            <span className="flex items-center gap-2 text-amber">
+            <span className="flex items-center gap-2 text-accent">
               <StatusLed tone="active" /> 2 Staging
             </span>
           </span>
@@ -174,7 +174,7 @@ export default function InfrastructurePage(): React.ReactElement {
       <div className="mt-5 grid gap-5 md:grid-cols-2">
         <BenchCard label="Node Geolocation" className="relative">
           <div className="relative h-40 bg-ink">
-            <span className="absolute left-[30%] top-[45%] h-2 w-2 rounded-full bg-amber shadow-[0_0_8px_2px_var(--af-amber)]" />
+            <span className="absolute left-[30%] top-[45%] h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_2px_var(--af-accent)]" />
             <span className="absolute left-[24%] top-[68%] h-1.5 w-1.5 rounded-full bg-teal" />
             <span className="absolute left-[60%] top-[35%] h-1.5 w-1.5 rounded-full bg-teal" />
           </div>
@@ -234,7 +234,7 @@ function ResourceMeter({
   label: string;
   value: number;
   pct: string;
-  tone: "amber" | "error" | "teal";
+  tone: "accent" | "error" | "teal";
 }): React.ReactElement {
   return (
     <div>
@@ -254,23 +254,23 @@ function Row({
 }: {
   k: string;
   v: string;
-  tone: "teal" | "amber";
+  tone: "teal" | "accent";
 }): React.ReactElement {
   return (
     <div className="flex items-center justify-between border-b border-line py-2 font-mono text-xs last:border-b-0">
       <span className="text-muted">{k}</span>
-      <span className={tone === "teal" ? "text-teal" : "text-amber"}>{v}</span>
+      <span className={tone === "teal" ? "text-teal" : "text-accent"}>{v}</span>
     </div>
   );
 }
 
-/** Circular capacity gauge (amber ring on a track). */
+/** Circular capacity gauge (accent ring on a track). */
 function Gauge(): React.ReactElement {
   return (
     <div
       className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full"
       style={{
-        background: "conic-gradient(var(--af-amber) 0% 72%, var(--af-line-strong) 72% 100%)",
+        background: "conic-gradient(var(--af-accent) 0% 72%, var(--af-line-strong) 72% 100%)",
       }}
     >
       <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full bg-surface">

@@ -46,7 +46,7 @@ export function LineChart({
       <polyline
         points={points}
         fill="none"
-        stroke="var(--af-amber)"
+        stroke="var(--af-accent)"
         strokeWidth={0.8}
         vectorEffect="non-scaling-stroke"
       />

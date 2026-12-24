@@ -46,8 +46,8 @@ export function NodePalette(): ReactElement {
         className={cn(
           "flex h-8 w-8 items-center justify-center border transition-colors disabled:opacity-50",
           open
-            ? "border-amber text-amber"
-            : "border-line-strong text-muted hover:border-amber hover:text-amber",
+            ? "border-accent text-accent"
+            : "border-line-strong text-muted hover:border-accent hover:text-accent",
         )}
       >
         <Plus className="h-4 w-4" />

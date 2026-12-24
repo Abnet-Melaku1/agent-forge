@@ -12,8 +12,8 @@ const levelTone: Record<string, string> = {
   WARN: "text-warn",
   ERROR: "text-error",
   TRACE: "text-dim",
-  SYSTEM: "text-amber",
-  ROUTER_MATCH: "text-amber",
+  SYSTEM: "text-accent",
+  ROUTER_MATCH: "text-accent",
   DATA_INGEST: "text-teal",
 };
 

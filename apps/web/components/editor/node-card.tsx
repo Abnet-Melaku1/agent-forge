@@ -10,7 +10,7 @@ import { subtitle } from "@/lib/workflow";
 import { useCanvasStore } from "@/stores/canvas-store";
 import { useRunStore } from "@/stores/run-store";
 
-const HANDLE = "!h-2.5 !w-2.5 !rounded-[1px] !border-0 !bg-amber";
+const HANDLE = "!h-2.5 !w-2.5 !rounded-[1px] !border-0 !bg-accent";
 
 function statusDot(status: NodeStatus | undefined): string {
   if (status === "running") return "bg-ink animate-pulse";
@@ -31,7 +31,7 @@ export function NodeCard({ id, selected }: NodeProps): React.ReactElement | null
       data-status={status ?? "idle"}
       className={cn(
         "w-[200px] border bg-surface-raised shadow-node transition-colors",
-        selected ? "border-amber" : "border-line",
+        selected ? "border-accent" : "border-line",
         running && "border-role-agent",
       )}
     >

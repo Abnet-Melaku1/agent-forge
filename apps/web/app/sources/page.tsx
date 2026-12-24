@@ -23,10 +23,10 @@ export default function SourcesPage(): React.ReactElement {
         title="Precision Sources Library"
         right={
           <>
-            <StatCell label="Global Latency" value={sourcesStats.globalLatency} tone="amber" />
+            <StatCell label="Global Latency" value={sourcesStats.globalLatency} tone="accent" />
             <button
               type="button"
-              className="flex items-center gap-2 bg-amber px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink hover:bg-amber-dim"
+              className="flex items-center gap-2 bg-accent px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-ink hover:bg-accent-dim"
             >
               <Plus className="h-4 w-4" />
               Register New Source
@@ -69,7 +69,7 @@ export default function SourcesPage(): React.ReactElement {
                   {s.recordCount}
                 </span>
                 <span
-                  className={`font-mono text-xs ${s.status === "syncing" ? "text-amber" : "text-muted"}`}
+                  className={`font-mono text-xs ${s.status === "syncing" ? "text-accent" : "text-muted"}`}
                 >
                   {s.lastSync}
                 </span>
@@ -99,7 +99,7 @@ export default function SourcesPage(): React.ReactElement {
           <Meter value={sourcesStats.storageUtilizationPct} />
           <div className="mt-3 flex justify-between font-mono text-xs">
             <span className="text-muted">Active Storage: {sourcesStats.activeStorage}</span>
-            <span className="text-amber">{Math.round(sourcesStats.storageUtilizationPct * 100)}%</span>
+            <span className="text-accent">{Math.round(sourcesStats.storageUtilizationPct * 100)}%</span>
           </div>
         </BenchCard>
 
@@ -113,7 +113,7 @@ export default function SourcesPage(): React.ReactElement {
 
         <BenchCard>
           <div className="flex items-center gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-line-strong text-amber">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center border border-line-strong text-accent">
               <ShieldCheck className="h-6 w-6" strokeWidth={1.5} />
             </span>
             <div>

@@ -9,7 +9,7 @@ const preset: Omit<Config, "content"> = {
   theme: {
     extend: {
       colors: {
-        // Warm-ink surfaces
+        // Charcoal surfaces
         ink: "var(--af-ink)",
         surface: "var(--af-surface)",
         "surface-raised": "var(--af-surface-raised)",
@@ -18,9 +18,9 @@ const preset: Omit<Config, "content"> = {
         "line-strong": "var(--af-line-strong)",
         "surface-active": "var(--af-surface-active)",
         search: "var(--af-search)",
-        // Single amber signal
-        amber: "var(--af-amber)",
-        "amber-dim": "var(--af-amber-dim)",
+        // Single accent
+        accent: "var(--af-accent)",
+        "accent-dim": "var(--af-accent-dim)",
         teal: "var(--af-teal)",
         // Text
         fg: "var(--af-text)",

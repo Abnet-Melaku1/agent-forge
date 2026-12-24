@@ -71,7 +71,7 @@ export function ExecutionLog(): React.ReactElement {
             title={expanded ? "Collapse log" : "Expand log"}
             aria-label={expanded ? "Collapse log" : "Expand log"}
             aria-pressed={expanded}
-            className="text-dim transition-colors hover:text-amber"
+            className="text-dim transition-colors hover:text-accent"
           >
             {expanded ? (
               <Minimize2 className="h-3.5 w-3.5" />
@@ -95,7 +95,7 @@ export function ExecutionLog(): React.ReactElement {
               <span className={line.level ? LEVELS[line.level] : "text-muted"}>{line.text}</span>
             </p>
           ))}
-          {running && <span className="inline-block h-3.5 w-2 animate-pulse bg-amber align-middle" />}
+          {running && <span className="inline-block h-3.5 w-2 animate-pulse bg-accent align-middle" />}
         </div>
 
         {/* Node execution timeline */}

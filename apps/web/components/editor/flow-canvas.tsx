@@ -23,7 +23,7 @@ const nodeTypes = { afNode: NodeCard };
 const NO_DATA = {};
 const edgeId = ({ source, target }: WorkflowEdge): string => `${source}->${target}`;
 const lineStyle = (selected: boolean): React.CSSProperties => ({
-  stroke: selected ? "var(--af-amber)" : "var(--af-line-strong)",
+  stroke: selected ? "var(--af-accent)" : "var(--af-line-strong)",
   strokeWidth: selected ? 2 : 1.5,
 });
 
